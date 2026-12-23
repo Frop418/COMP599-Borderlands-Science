@@ -3,7 +3,6 @@
 import atexit, json, os, secrets, socket, subprocess, time
 from urllib.request import build_opener, ProxyHandler, Request
 from urllib.error import URLError
-import numpy as np
 
 from pathlib import Path
 import platform, shutil, hashlib, sys
@@ -16,7 +15,7 @@ DIGEST = "480015a6392fa264efe1489cbe12a6415d57c3be38475941d6ef1d42916a1353"
 def verify():
     with MODEL.open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != DIGEST:
-            raise ValueError("Checkpoint SHA-256 mismatch")
+            raise ValueError("Checkpoint SHA-256 mismatch. Move the damaged GGUF out of model/ and rerun setup.")
     print("Verified trained GGUF", DIGEST, file=sys.stderr)
 
 
@@ -139,6 +138,8 @@ class Q8:
         mapping = {v["token"]: v["prob"] for v in rows if v["token"] in set(letters)}
         if set(mapping) != set(letters):
             raise ValueError("Incomplete candidate probabilities: " + str(mapping))
+        import numpy as np
+
         p = np.array([mapping[k] for k in letters], float)
         if not np.isfinite(p).all() or p.min() < 0 or abs(p.sum() - 1) > 0.001:
             raise ValueError("Invalid candidate probabilities")

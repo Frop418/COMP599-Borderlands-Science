@@ -2,7 +2,6 @@
 
 from pathlib import Path
 import hashlib, subprocess, shutil, sys
-import numpy as np
 from live import MODEL, DIGEST, verify
 
 URL = "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q8_0.gguf"
@@ -60,6 +59,7 @@ def install_release():
                     print(f"Downloading trained Qwen from GitHub, part {i+1}/5", file=sys.stderr, flush=True)
                     subprocess.run(["curl", "-q", "-fL", "--proto", "=https", "--retry", "4",
                                     "--progress-bar", "-C", "-", "-o", str(part), f"{RELEASE}/{name}"], check=True)
+            print(f"Checking part {i+1}/5 ...", flush=True)
             if part.stat().st_size != length or digest(part) != expected:
                 raise ValueError(f"Invalid checkpoint part. Move {part} aside and retry.")
             with part.open("rb") as src:
@@ -68,6 +68,7 @@ def install_release():
             if not manual:
                 cached.unlink()
         out.truncate(SIZE)
+    print("Verifying the complete 9.53 GB model ...", flush=True)
     if digest(tmp) != DIGEST:
         raise ValueError("Merged checkpoint checksum mismatch")
     tmp.rename(MODEL)
@@ -130,6 +131,8 @@ def install(source=None):
     )
     original = digest(tmp)
     if original == BASE:
+        import numpy as np
+
         raw = np.load(MODEL.parent.parent / "agent/core/adapter.npz")["raw"].tobytes()
         if len(raw) != 30464:
             raise ValueError("Invalid adapter")

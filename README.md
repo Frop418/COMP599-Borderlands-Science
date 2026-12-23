@@ -2,16 +2,22 @@
 
 Alexandre Morin · McGill University · COMP 599
 
+> [!IMPORTANT]
+> **Required before running either notebook or the agent: run the model setup executable once.**
+>
+> 1. Extract the [latest project ZIP](https://github.com/Frop418/COMP599-Borderlands-Science/archive/refs/heads/main.zip). Install Python 3.12 and have 12 GB of disk space free.
+> 2. In the extracted folder beside this README, double-click **`Setup_Model.command` on Mac** or **`Setup_Model.bat` on Windows**. On Linux, run `bash Setup_Model.command` in the project folder.
+> 3. Keep the window open. Setup downloads any missing [model parts](https://github.com/Frop418/COMP599-Borderlands-Science/releases/tag/trained-q8-v1), checks each one and joins all five into the **9.53 GB trained model**. Individual parts cannot run on their own.
+> 4. **Wait for `MODEL VERIFIED`** before continuing to the [runtime instructions](#required-model-and-runtime). If setup stops, fix the reported issue and run the same file again.
+>
+> Already downloaded the five files? Put `.001` through `.005` in `model/` with their original names **before** running setup. Allow 22 GB total for the parts and merged file.
+
 Run the trained agent on a puzzle, replay its moves and compare them with a recorded human game on the same board. The agent makes its own decisions using the board, difficulty and seed. Human moves are used only for playback.
 
 | Notebook | Purpose |
 |---|---|
 | [COMP599_Replay.ipynb](notebooks/COMP599_Replay.ipynb) | Watch one agent game alongside a recorded human game |
 | [COMP599_Statistics.ipynb](notebooks/COMP599_Statistics.ipynb) | Generate 582 simulations and reproduce the paper’s tables, confidence intervals and plots |
-
-**[Full trained Qwen model · 9.53 GB](https://github.com/Frop418/COMP599-Borderlands-Science/releases/tag/trained-q8-v1)**
-
-GitHub’s **Code → Download ZIP** contains the code and data. The full trained model is hosted separately in this repository’s Releases. Both notebooks automatically download all five parts on first use, join them and verify the checkpoint. You only need to download the code to get started.
 
 ## Repository layout
 
@@ -26,7 +32,7 @@ GitHub’s **Code → Download ZIP** contains the code and data. The full traine
 
 Runs create a local `outputs/` folder for replays, tables and figures.
 
-## 1. Download the project
+## 1. Download the project and run setup
 
 Choose **Code → Download ZIP** and extract it, or clone the repository.
 
@@ -35,6 +41,8 @@ git clone https://github.com/Frop418/COMP599-Borderlands-Science.git
 cd COMP599-Borderlands-Science
 ```
 
+Run the setup executable above once after extracting or cloning. If double-clicking is unavailable, run `bash Setup_Model.command` on Mac or Linux, or `.\Setup_Model.bat` in Windows PowerShell. Windows requires the Python launcher (`py -3.12`) or a Python 3.12 virtual environment in `.venv`.
+
 Run all setup commands from the repository root, where `README.md` and `requirements.txt` are located. GitHub's notebook preview is static. Run the notebook locally for interactive playback.
 
 ### Required model and runtime
@@ -42,8 +50,6 @@ Run all setup commands from the repository root, where `README.md` and `requirem
 Both notebooks and both terminal commands run **live Qwen3.5-9B Q8_0** locally. Use 64-bit Python 3.12, curl, llama-server and at least 12 GB of free disk space after extraction. We recommend 16 GB of RAM or more.
 
 The trained checkpoint already includes the adapter. Setup verifies each part and the complete file by SHA-256. Later runs reuse the installed model. Every eligible pre-par decision queries it anew, even when the context repeats. The model is inactive after the first par crossing. No external API key is needed. See [model provenance](model/NOTICE).
-
-For a manual installation, save the five numbered files (.001 through .005) from the release in `model/` before running either notebook. Keep all five filenames unchanged. Allow 22 GB of free space if keeping both the parts and the merged file.
 
 Set up the runtime **before starting JupyterLab**.
 
@@ -80,7 +86,7 @@ The launcher opens the replay notebook by default. Open the other notebook in th
 
 ### Replay a game
 
-Select **Run → Run All Cells** to run the live example. The first cell installs NumPy if needed. The second launches the agent after model setup. The next three display the agent, human and side-by-side replays. A first download can take several minutes. If it stops, rerun the second cell to resume.
+Select **Run → Run All Cells** to run the live example. The first cell installs NumPy if needed. The second launches the agent after model setup. The next three display the agent, human and side-by-side replays.
 
 **Expected result on the tested Apple Silicon Mac** — With `SEED = 599`, look for **Puzzle 175 of 194**, **Level 7**, **Live Qwen calls 6**, **7 agent edits** and **14 human edits**. The agent receives a short context code and combines Qwen probabilities with the move policy before the first par crossing. The recorded human moves are loaded separately for playback.
 
@@ -99,11 +105,10 @@ Open [COMP599_Statistics.ipynb](notebooks/COMP599_Statistics.ipynb) and choose *
 
 These commands are independent of the notebook. Open a terminal in the repository root. Activate the environment above with `source .venv/bin/activate` or `.\.venv\Scripts\Activate.ps1`. If needed, create it first with the first command for your platform. If PowerShell blocks activation, replace `python` below with `.\.venv\Scripts\python.exe`.
 
-Install the gameplay dependency, prepare the live checkpoint and play the built-in [level 6 puzzle](agent/core/demo.json).
+Install the gameplay dependency, then play the built-in [level 6 puzzle](agent/core/demo.json).
 
 ```sh
 python -m pip install -r requirements.txt
-python scripts/setup_model.py
 python scripts/play.py --seed 599 --watch
 ```
 
@@ -120,7 +125,7 @@ python -m pip install -r requirements.txt numba==0.60.0
 python scripts/reproduce.py
 ```
 
-The command installs the model if needed, replays 194 recorded human games and generates 582 new simulations. It reports the number of live Qwen calls. Inference uses seed 599. Small numerical differences between runtime builds or processors can change sampled moves. Numba accelerates the move policy.
+The command replays 194 recorded human games and generates 582 new simulations. It reports the number of live Qwen calls. Inference uses seed 599. Small numerical differences between runtime builds or processors can change sampled moves. Numba accelerates the move policy.
 
 ### Reading the results
 
@@ -143,7 +148,7 @@ The published run had 566 submissions and 16 games at the 120-edit limit. Six ga
 ## Troubleshooting
 
 - **Missing runtime** — Set `BLS_SERVER` before starting the notebook. On Apple Silicon, restore the executable bit with `chmod +x runtime/llama-server` if your ZIP extractor removed it.
-- **Download stopped** — Run the second code cell again or rerun `python scripts/setup_model.py` to resume.
+- **Download stopped** — Run the setup executable again to resume.
 - **Server failed to start** — Read `inference.log` in the project folder. Run one live session at a time.
 - **Replay blocked** — Open the exported HTML files directly in a browser.
 

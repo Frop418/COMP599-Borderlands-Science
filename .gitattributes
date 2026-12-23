@@ -6,3 +6,5 @@
 *.dylib binary
 runtime/llama-server binary
 *.csv -text
+*.command text eol=lf
+*.bat text eol=crlf
