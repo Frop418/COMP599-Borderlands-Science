@@ -4,6 +4,11 @@ Alexandre Morin · McGill University · COMP 599
 
 Run the trained agent on a puzzle, replay its moves and compare them with a recorded human game on the same board. The agent makes its own decisions using the board, difficulty and seed. Human moves are used only for playback.
 
+| Notebook | Purpose | Default mode |
+|---|---|---|
+| [COMP599_Replay.ipynb](COMP599_Replay.ipynb) | Watch one agent game alongside a recorded human game | Live Qwen |
+| [COMP599_Statistics.ipynb](COMP599_Statistics.ipynb) | Generate 582 simulations and reproduce the paper’s tables, confidence intervals and plots | Cached Qwen |
+
 ## 1. Download the project
 
 Choose **Code → Download ZIP** and extract it, or clone the repository.
@@ -19,7 +24,7 @@ Run all setup commands from the folder containing `COMP599_Replay.ipynb`, `READM
 
 | Mode | Setup | What runs |
 |---|---|---|
-| **Live Qwen** (default) | Python 3.12, curl, llama-server and about 12 GB free after extraction. 16 GB RAM or more recommended. | The first run downloads the pinned 9.53 GB Q8 base checkpoint, applies the trained update and verifies the SHA-256. The agent calls Qwen locally before first reaching par. |
+| **Live Qwen** | Python 3.12, curl, llama-server and about 12 GB free after extraction. 16 GB RAM or more recommended. | The first run downloads the pinned 9.53 GB Q8 base checkpoint, applies the trained update and verifies the SHA-256. The agent calls Qwen locally before first reaching par. |
 | **Cached Qwen** | Set `LIVE = False` in the second code cell before running it. | Uses the 225 archived probability vectors. No server or model download is required. |
 
 GitHub includes the trained adapter. The first live setup requires internet access to fetch the base model from Hugging Face. If you already have the original checkpoint listed in [model/NOTICE](model/NOTICE), run `python setup_model.py "/path/to/Qwen3.5-9B-Q8_0.gguf"` after running `python -m pip install -r requirements.txt`. This creates a verified, trained copy in `model/` and leaves the original untouched. No API key, GPU or external game client is required. See [model provenance](model/NOTICE).
@@ -34,7 +39,7 @@ Set this up **before starting JupyterLab**. Skip this step for cached mode.
 
 Keep the executable with its runtime libraries. On Linux and Windows you can also put its directory on PATH. If your system blocks the bundled executable, use a trusted local build via BLS_SERVER.
 
-## 2. Run the [notebook](COMP599_Replay.ipynb)
+## 2. Run either notebook
 
 Use 64-bit Python 3.12. Run the commands for your platform once. If JupyterLab is already installed, you can open the notebook directly with a clean Python 3.12 kernel.
 
@@ -57,7 +62,9 @@ py -3.12 -m venv .venv
 
 The launcher stores Jupyter settings and runtime files inside this virtual environment so it can open notebooks even if your home directory is read-only. To reopen the project, run the last command again with the same environment.
 
-### Play and compare
+The launcher opens the replay notebook by default. Open the other notebook in the JupyterLab file browser, or launch it directly with `python start_notebook.py --statistics` (Windows PowerShell uses `.\.venv\Scripts\python.exe start_notebook.py --statistics`). Run one live session at a time.
+
+### Replay a game
 
 Select **Run → Run All Cells** to run the live example. The first cell installs NumPy if needed. The second launches the agent after model setup. The next three display the agent, human and side-by-side replays. A first download can take several minutes. If it stops, rerun the second cell to resume.
 
@@ -66,6 +73,14 @@ Select **Run → Run All Cells** to run the live example. The first cell install
 Press **Play** or step through the boards with the slider. The comparison aligns edit numbers, so the shorter game holds its final board. The transcript and three HTML files are saved in a new `outputs/seed-599-…/` directory. Open those files directly in a browser if a viewer blocks the embedded players.
 
 To try another pair, change `SEED` to any nonnegative integer and rerun from the second code cell. The seed selects one of 194 puzzles and controls agent sampling. Each puzzle has one verified human recording. Different seeds can select the same puzzle.
+
+### Reproduce the statistical results
+
+Open [COMP599_Statistics.ipynb](COMP599_Statistics.ipynb) and choose **Run → Run All Cells**. The saved preview shows the default run. Each execution generates new games, five CSV files and two PNG figures. Allow a few minutes.
+
+- Keep `RUN_ID = 0` and `LIVE = False` for the paper’s seed schedule and cached probabilities.
+- Change `RUN_ID` to another nonnegative integer for a new set of simulations on the same puzzles. Rerun from the settings cell onward.
+- Set `LIVE = True` to use live inference. The notebook installs the model if needed.
 
 ## 3. Play a single board from the terminal
 
@@ -79,7 +94,7 @@ python setup_model.py
 python play.py --seed 599 --watch
 ```
 
-For cached play, skip the model setup and run `python play.py --cached --seed 599 --watch`. The terminal uses a fixed starting board. The notebook also uses the seed to select a board, so the same seed can produce a different game.
+For cached play, skip the model setup and run `python play.py --cached --seed 599 --watch`. The terminal uses a fixed starting board. The replay notebook also uses the seed to select a board, so the same seed can produce a different game.
 
 To play a new puzzle, copy `agent/core/demo.json` to `puzzle.json` and edit its columns, guides, level (6–8), par and gap budget. Columns and guides run from bottom to top. Start below par with a positive gap budget. To save a transcript, run `python play.py puzzle.json --seed 42 > replay.json`.
 
@@ -117,7 +132,7 @@ Each run prints the results and saves five CSV files in a new `outputs/paper-…
 
 Differences are agent minus human. Rates are percentages and their differences are percentage points. Pointwise 95% intervals use 5,000 paired bootstrap samples with seed 599. Each sampled puzzle retains its human game and all three simulations. Move rates pool eligible transitions.
 
-The study uses the original puzzle order, no personal history and separate seeds for goal sampling and move selection. For zero-based puzzle index `i` and replicate `r` (0, 1 or 2), the seeds are `379100 + i + 10000*r` and `839105 + i + 10000*r`. The notebook uses a separate demonstration seed.
+The study uses the original puzzle order, no personal history and separate seeds for goal sampling and move selection. For zero-based puzzle index `i` and replicate `r` (0, 1 or 2), the seeds are `379100 + i + 10000*r` and `839105 + i + 10000*r`. These formulas apply to run 0. Other runs add `30000 * RUN_ID` to both seeds. Use `python reproduce.py --run-id 1` for the first alternative. The bootstrap seed stays fixed. The replay notebook uses a separate demonstration seed.
 
 The published run had 566 submissions and 16 games at the 120-edit limit. Six games never reached par and contribute only to achievement among the three primary outcomes. The post-par comparison retains 183 puzzles.
 

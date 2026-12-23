@@ -87,9 +87,9 @@ def summarize(start, actions, capped, expected=None):
     ]
 
 
-def simulate(model, start, level, i, rep, predictor):
+def simulate(model, start, level, i, rep, predictor, run_id=0):
     # Independent goal and move streams follow the original experiment.
-    offset = i + rep * 10000
+    offset = i + rep * 10000 + run_id * 30000
     goal = model.goals(start, level, [], rng=np.random.default_rng(379100 + offset))[0]
     agent = player.Agent(
         start,
@@ -109,7 +109,7 @@ def simulate(model, start, level, i, rep, predictor):
     return summarize(start, actions, not state.ended)
 
 
-def collect(predictor):
+def collect(predictor, run_id=0):
     cases = json.loads((ROOT / "cases.json").read_text())
     edits = json.loads((ROOT / "human_edits.json").read_text())
     model = player.Model()
@@ -121,7 +121,10 @@ def collect(predictor):
         ]
         human.append([summarize(start, actions, False, case["human"])])
         agent.append(
-            [simulate(model, start, case["level"], i, j, predictor) for j in range(3)]
+            [
+                simulate(model, start, case["level"], i, j, predictor, run_id)
+                for j in range(3)
+            ]
         )
         if (i + 1) % 25 == 0 or i + 1 == len(cases):
             print(f"{i+1}/{len(cases)} puzzles", flush=True)
@@ -258,7 +261,15 @@ def main():
         action="store_true",
         help="Query the installed trained checkpoint once per distinct context",
     )
+    parser.add_argument(
+        "--run-id",
+        type=int,
+        default=0,
+        help="Seed block for simulation (0 reproduces the paper)",
+    )
     args = parser.parse_args()
+    if args.run_id < 0:
+        parser.error("--run-id must be nonnegative")
     try:
         from numba import njit
     except ImportError:
@@ -273,13 +284,15 @@ def main():
         server = Q8()
         predictor = lru_cache(maxsize=225)(server)
     try:
-        h, a = collect(predictor)
+        h, a = collect(predictor, args.run_id)
     finally:
         if server is not None:
             print("Live Qwen calls", server.calls)
             server.close()
     (ROOT / "outputs").mkdir(exist_ok=True)
-    folder = Path(tempfile.mkdtemp(prefix="paper-", dir=ROOT / "outputs"))
+    folder = Path(
+        tempfile.mkdtemp(prefix=f"paper-{args.run_id}-", dir=ROOT / "outputs")
+    )
     report(folder, h, a)
     print("Results saved in", folder)
 

@@ -27,7 +27,11 @@ def main():
     os.chdir(ROOT)
     from jupyterlab.labapp import main as lab
 
-    sys.argv[1:1] = ["COMP599_Replay.ipynb"]
+    notebook = "COMP599_Replay.ipynb"
+    if "--statistics" in sys.argv:
+        sys.argv.remove("--statistics")
+        notebook = "COMP599_Statistics.ipynb"
+    sys.argv[1:1] = [notebook]
     lab()
 
 
