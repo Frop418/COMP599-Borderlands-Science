@@ -20,7 +20,9 @@ def verify():
 
 
 def resolve_server():
-    SERVER = os.getenv("BLS_SERVER") or (
+    exe = "llama-server.exe" if os.name == "nt" else "llama-server"
+    local = next((ROOT / ".bls-local").glob("llama-b13559-*/**/" + exe), None)
+    SERVER = os.getenv("BLS_SERVER") or local or (
         ROOT / "runtime/llama-server"
         if platform.system() == "Darwin" and platform.machine() == "arm64"
         else shutil.which("llama-server")

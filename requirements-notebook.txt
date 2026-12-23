@@ -3,3 +3,4 @@ jupyterlab==4.7.0
 socksio==1.0.0
 numba==0.60.0
 matplotlib==3.9.2
+ipykernel>=6.29,<8

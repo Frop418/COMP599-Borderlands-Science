@@ -2,15 +2,14 @@
 
 Alexandre Morin · McGill University · COMP 599
 
+## Quick start
+
 > [!IMPORTANT]
-> **Required before running either notebook or the agent: run the model setup executable once.**
->
-> 1. Extract the [latest project ZIP](https://github.com/Frop418/COMP599-Borderlands-Science/archive/refs/heads/main.zip). Install Python 3.12 and have 12 GB of disk space free.
-> 2. In the extracted folder beside this README, double-click **`Setup_Model.command` on Mac** or **`Setup_Model.bat` on Windows**. On Linux, run `bash Setup_Model.command` in the project folder.
-> 3. Keep the window open. Setup downloads any missing [model parts](https://github.com/Frop418/COMP599-Borderlands-Science/releases/tag/trained-q8-v1), checks each one and joins all five into the **9.53 GB trained model**. Individual parts cannot run on their own.
-> 4. **Wait for `MODEL VERIFIED`** before continuing to the [runtime instructions](#required-model-and-runtime). If setup stops, fix the reported issue and run the same file again.
->
-> Already downloaded the five files? Put `.001` through `.005` in `model/` with their original names **before** running setup. Allow 22 GB total for the parts and merged file.
+> **Run setup once before opening the notebooks.** Setup installs everything locally and exits. It does not open JupyterLab or start the study.
+
+1. [Download the latest project ZIP](https://github.com/Frop418/COMP599-Borderlands-Science/archive/refs/heads/main.zip) and extract it into a writable folder.
+2. Double-click **`Setup_Model.command` on Apple Silicon Mac** or **`Setup_Model.bat` on Windows x64**. On Linux, run `bash Setup_Model.command` in the extracted folder.
+3. Wait for **SETUP COMPLETE**. Open either file in `notebooks/` in a local notebook editor and select **Run All**. If prompted, choose **COMP599 (Python 3.12)** or the Python interpreter inside the project’s `.venv`.
 
 Run the trained agent on a puzzle, replay its moves and compare them with a recorded human game on the same board. The agent makes its own decisions using the board, difficulty and seed. Human moves are used only for playback.
 
@@ -32,61 +31,22 @@ Run the trained agent on a puzzle, replay its moves and compare them with a reco
 
 Runs create a local `outputs/` folder for replays, tables and figures.
 
-## 1. Download the project and run setup
+## 1. What setup does
 
-Choose **Code → Download ZIP** and extract it, or clone the repository.
+Allow **16 GB of free disk space**, an internet connection and several minutes for installation. We recommend at least 16 GB of RAM. No separate Python installation, API key or manual model download is needed. The launcher uses standard system utilities including curl and, on Windows, PowerShell.
 
-```sh
-git clone https://github.com/Frop418/COMP599-Borderlands-Science.git
-cd COMP599-Borderlands-Science
-```
-
-Run the setup executable above once after extracting or cloning. If double-clicking is unavailable, run `bash Setup_Model.command` on Mac or Linux, or `.\Setup_Model.bat` in Windows PowerShell. Windows requires the Python launcher (`py -3.12`) or a Python 3.12 virtual environment in `.venv`.
-
-Run all setup commands from the repository root, where `README.md` and `requirements.txt` are located. GitHub's notebook preview is static. Run the notebook locally for interactive playback.
-
-### Required model and runtime
-
-Both notebooks and both terminal commands run **live Qwen3.5-9B Q8_0** locally. Use 64-bit Python 3.12, curl, llama-server and at least 12 GB of free disk space after extraction. We recommend 16 GB of RAM or more.
-
-The trained checkpoint already includes the adapter. Setup verifies each part and the complete file by SHA-256. Later runs reuse the installed model. Every eligible pre-par decision queries it anew, even when the context repeats. The model is inactive after the first par crossing. No external API key is needed. See [model provenance](model/NOTICE).
-
-Set up the runtime **before starting JupyterLab**.
-
-- **Apple Silicon Mac** — The repository includes llama.cpp b13559. Use native arm64 Python. Check with `python3.12 -c "import platform; print(platform.machine())"`.
-- **Linux or Intel Mac** — Extract the matching [llama.cpp b13559 release](https://github.com/ggml-org/llama.cpp/releases/tag/b13559) and run `export BLS_SERVER="/absolute/path/to/llama-server"` with the actual executable path.
-- **Windows PowerShell** — Extract the Windows runtime and set `$env:BLS_SERVER = "C:\path\to\llama-server.exe"` with the actual path.
-
-Keep the executable with its runtime libraries. On Linux and Windows you can also put its directory on PATH. If your system blocks the bundled executable, use a trusted local build via BLS_SERVER.
+- Installs a verified copy of uv, finds or downloads Python 3.12, and installs the agent and notebook dependencies in `.venv/`.
+- Uses the bundled Apple Silicon server or downloads the checksum-verified llama.cpp CPU runtime for Windows x64 or compatible Ubuntu x64 and ARM64 systems. Intel Macs require a compatible `llama-server` on PATH.
+- Downloads missing [trained model parts](https://github.com/Frop418/COMP599-Borderlands-Science/releases/tag/trained-q8-v1), reassembles the five files into one 9.53 GB checkpoint and checks its SHA-256. Existing verified models are reused. The adapter is already included.
+- Tests a live Qwen prediction, stops the temporary server and registers the **COMP599 (Python 3.12)** kernel with Jupyter. Rerun setup if you move the folder or switch project copies.
 
 ## 2. Run either notebook
 
-Use 64-bit Python 3.12. Run the commands for your platform once. If JupyterLab is already installed, you can open the notebook directly with a clean Python 3.12 kernel.
-
-**macOS or Linux**
-
-```sh
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-notebook.txt
-python scripts/start_notebook.py
-```
-
-**Windows PowerShell**
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-notebook.txt
-.\.venv\Scripts\python.exe scripts/start_notebook.py
-```
-
-The launcher stores Jupyter settings and runtime files inside this virtual environment so it can open notebooks even if your home directory is read-only. To reopen the project, run the last command again with the same environment.
-
-The launcher opens the replay notebook by default. Open the other notebook in the JupyterLab file browser, or launch it directly with `python scripts/start_notebook.py --statistics` (Windows PowerShell uses `.\.venv\Scripts\python.exe scripts/start_notebook.py --statistics`). Run one live session at a time.
+Open the local notebook in your preferred editor. GitHub previews are static. If you need an editor, setup includes JupyterLab. You can start it separately with `.venv/bin/python scripts/start_notebook.py` on Mac or Linux, or `.\.venv\Scripts\python.exe scripts/start_notebook.py` on Windows. Run one notebook at a time.
 
 ### Replay a game
 
-Select **Run → Run All Cells** to run the live example. The first cell installs NumPy if needed. The second launches the agent after model setup. The next three display the agent, human and side-by-side replays.
+Select **Run → Run All Cells** to run the live example. The first cell checks the environment. The second verifies the model and launches the agent. The next three display the agent, human and side-by-side replays.
 
 **Expected result on the tested Apple Silicon Mac** — With `SEED = 599`, look for **Puzzle 175 of 194**, **Level 7**, **Live Qwen calls 6**, **7 agent edits** and **14 human edits**. The agent receives a short context code and combines Qwen probabilities with the move policy before the first par crossing. The recorded human moves are loaded separately for playback.
 
@@ -103,12 +63,11 @@ Open [COMP599_Statistics.ipynb](notebooks/COMP599_Statistics.ipynb) and choose *
 
 ## 3. Play a single board from the terminal
 
-These commands are independent of the notebook. Open a terminal in the repository root. Activate the environment above with `source .venv/bin/activate` or `.\.venv\Scripts\Activate.ps1`. If needed, create it first with the first command for your platform. If PowerShell blocks activation, replace `python` below with `.\.venv\Scripts\python.exe`.
+These commands are optional. After setup, open a terminal at the project root. Activate the environment with `source .venv/bin/activate` or `.\.venv\Scripts\Activate.ps1`. If PowerShell blocks activation, replace `python` below with `.\.venv\Scripts\python.exe`.
 
-Install the gameplay dependency, then play the built-in [level 6 puzzle](agent/core/demo.json).
+Play the built-in [level 6 puzzle](agent/core/demo.json).
 
 ```sh
-python -m pip install -r requirements.txt
 python scripts/play.py --seed 599 --watch
 ```
 
@@ -121,7 +80,6 @@ To play a new puzzle, copy `agent/core/demo.json` to `puzzle.json` and edit its 
 Use Python 3.12 in the project folder with the virtual environment activated. This runs the evaluation from Section 2.9. The notebook is optional.
 
 ```sh
-python -m pip install -r requirements.txt numba==0.60.0
 python scripts/reproduce.py
 ```
 
@@ -147,6 +105,7 @@ The published run had 566 submissions and 16 games at the 120-edit limit. Six ga
 
 ## Troubleshooting
 
+- **Launcher does not open** — From the extracted project folder, run `bash Setup_Model.command` on Mac or Linux, or `.\Setup_Model.bat` in PowerShell.
 - **Missing runtime** — Set `BLS_SERVER` before starting the notebook. On Apple Silicon, restore the executable bit with `chmod +x runtime/llama-server` if your ZIP extractor removed it.
 - **Download stopped** — Run the setup executable again to resume.
 - **Server failed to start** — Read `inference.log` in the project folder. Run one live session at a time.
