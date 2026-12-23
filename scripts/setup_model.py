@@ -1,4 +1,4 @@
-"""Install the merged Qwen model for the code-only distribution."""
+"""Install the verified trained Qwen model from GitHub Releases."""
 
 from pathlib import Path
 import hashlib, subprocess, shutil, sys
@@ -15,10 +15,71 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+RELEASE = "https://github.com/Frop418/COMP599-Borderlands-Science/releases/download/trained-q8-v1"
+
+
+def install_release():
+    """Resume at the last complete part and verify the merged model before use."""
+    folder = MODEL.parent
+    manifest = (folder / "SHA256SUMS.txt").read_text().splitlines()
+    tmp = MODEL.with_suffix(".gguf.assembling")
+    if tmp.is_symlink():
+        raise ValueError("Unexpected symbolic link")
+    part_size = 1_920_000_000
+    if shutil.disk_usage(folder).free + (tmp.stat().st_size if tmp.exists() else 0) < SIZE:
+        raise OSError("Free at least 12 GB for the model and temporary downloads.")
+    with tmp.open("a+b") as out:
+        for i in range(5):
+            expected, name = manifest[i].split()
+            if name != f"{MODEL.name}.{i+1:03d}":
+                raise ValueError("Unexpected model manifest")
+            start = i * part_size
+            length = min(part_size, SIZE - start)
+            out.seek(start)
+            if out.read(1):
+                out.seek(start)
+                h = hashlib.sha256()
+                remaining = length
+                while remaining:
+                    block = out.read(min(remaining, 8 << 20))
+                    if not block:
+                        break
+                    h.update(block)
+                    remaining -= len(block)
+                if remaining == 0 and h.hexdigest() == expected:
+                    continue
+                out.truncate(start)
+            part = folder / name
+            cached = folder / (name + ".part")
+            if part.is_symlink() or cached.is_symlink():
+                raise ValueError("Unexpected symbolic link")
+            manual = part.is_file()
+            if not manual:
+                part = cached
+                if not part.exists() or part.stat().st_size < length:
+                    print(f"Downloading trained Qwen from GitHub, part {i+1}/5", file=sys.stderr, flush=True)
+                    subprocess.run(["curl", "-q", "-fL", "--proto", "=https", "--retry", "4",
+                                    "--progress-bar", "-C", "-", "-o", str(part), f"{RELEASE}/{name}"], check=True)
+            if part.stat().st_size != length or digest(part) != expected:
+                raise ValueError(f"Invalid checkpoint part. Move {part} aside and retry.")
+            with part.open("rb") as src:
+                shutil.copyfileobj(src, out, 4 << 20)
+            out.flush()
+            if not manual:
+                cached.unlink()
+        out.truncate(SIZE)
+    if digest(tmp) != DIGEST:
+        raise ValueError("Merged checkpoint checksum mismatch")
+    tmp.rename(MODEL)
+    print("Verified trained Qwen checkpoint.", file=sys.stderr)
+
+
 def install(source=None):
     if MODEL.is_file():
         verify()
         return
+    if source is None and not MODEL.with_suffix(".gguf.part").exists():
+        return install_release()
     tmp = MODEL.with_suffix(".gguf.part")
     if tmp.is_symlink():
         raise ValueError("Unexpected symbolic link")

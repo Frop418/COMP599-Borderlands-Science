@@ -17,3 +17,5 @@ __pycache__/
 /refitted/
 /replay.json
 /research/
+/model/*.gguf.00?
+/model/*.gguf.assembling

@@ -9,6 +9,10 @@ Run the trained agent on a puzzle, replay its moves and compare them with a reco
 | [COMP599_Replay.ipynb](notebooks/COMP599_Replay.ipynb) | Watch one agent game alongside a recorded human game |
 | [COMP599_Statistics.ipynb](notebooks/COMP599_Statistics.ipynb) | Generate 582 simulations and reproduce the paper’s tables, confidence intervals and plots |
 
+**[Full trained Qwen model · 9.53 GB](https://github.com/Frop418/COMP599-Borderlands-Science/releases/tag/trained-q8-v1)**
+
+GitHub’s **Code → Download ZIP** contains the code and data. The full trained model is hosted separately in this repository’s Releases. Both notebooks automatically download all five parts on first use, join them and verify the checkpoint. You only need to download the code to get started.
+
 ## Repository layout
 
 | Folder | What’s inside |
@@ -37,7 +41,9 @@ Run all setup commands from the repository root, where `README.md` and `requirem
 
 Both notebooks and both terminal commands run **live Qwen3.5-9B Q8_0** locally. Use 64-bit Python 3.12, curl, llama-server and at least 12 GB of free disk space after extraction. We recommend 16 GB of RAM or more.
 
-The first run downloads the pinned **9.53 GB** base model from Hugging Face, applies the bundled trained adapter and verifies the resulting checkpoint by SHA-256. Later runs reuse the installed model. Every eligible pre-par decision queries it anew, even when the context repeats. The model is inactive after the first par crossing. No external API key is needed. See [model provenance](model/NOTICE).
+The trained checkpoint already includes the adapter. Setup verifies each part and the complete file by SHA-256. Later runs reuse the installed model. Every eligible pre-par decision queries it anew, even when the context repeats. The model is inactive after the first par crossing. No external API key is needed. See [model provenance](model/NOTICE).
+
+For a manual installation, save the five numbered files (.001 through .005) from the release in `model/` before running either notebook. Keep all five filenames unchanged. Allow 22 GB of free space if keeping both the parts and the merged file.
 
 Set up the runtime **before starting JupyterLab**.
 
