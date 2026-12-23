@@ -1,17 +1,7 @@
 """Qwen move-type advice for the PolicyModel agent."""
 
-import itertools
-from pathlib import Path
 import numpy as np
 from .policy import Agent as Parent, END
-
-
-def keys():
-    for level in "678":
-        for free in "012":
-            yield level + "S" + free
-            for a, d, p in itertools.product("IR", "+-=", "abcd"):
-                yield level + a + d + p + free
 
 
 def key(level, prev, change, age, free):
@@ -37,9 +27,6 @@ def label(prev, act, w):
     if not ins:
         return 5
     return min(2, abs(c - prev[0]))
-
-
-lookup = {k: i for i, k in enumerate(keys())}
 
 
 def triple(a):
@@ -76,21 +63,16 @@ class Agent(Parent):
         return dict(zip(p, adjusted / adjusted.sum()))
 
 
-def cached(filename="qwen_probs.npy"):
-    values = np.load(Path(__file__).with_name(filename), allow_pickle=False)
-    if (
-        values.shape != (len(lookup), 7)
-        or not np.allclose(values.sum(1), 1)
-        or not np.all(values >= 0)
-    ):
-        raise ValueError("Bad Qwen cache")
-    return lambda k: values[lookup[k]]
-
-
 class Advisor:
     """Equal weight on conditional edit types until first par."""
-    def __init__(self,live_predictor=None):
-        self.weights=np.array([0.5,0.,0.,0.])
-        self.predict=live_predictor or cached()
-    def __call__(self,k):
+
+    def __init__(self, live_predictor):
+        self.weights = np.array([0.5, 0.0, 0.0, 0.0])
+        if not callable(live_predictor):
+            raise ValueError(
+                "A live Qwen predictor is required. Run python setup_model.py first."
+            )
+        self.predict = live_predictor
+
+    def __call__(self, k):
         return self.predict(k)

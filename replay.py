@@ -2,7 +2,6 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from functools import lru_cache
 import html, json, math, sys, tempfile
 import numpy as np
 
@@ -16,7 +15,6 @@ from live import Q8
 _worker = ThreadPoolExecutor(max_workers=1)
 
 
-@lru_cache
 def read(name):
     return json.loads((ROOT / name).read_text(encoding="utf8"))
 
@@ -60,14 +58,13 @@ def human(i, start):
     return _track(start, actions, read("cases.json")[i]["human"])
 
 
-def _run(seed, live):
+def _run(seed):
     i, level, start = puzzle(seed)
-    q = Q8() if live else None
+    q = Q8()
     try:
         result = play(start, level, seed=seed, predictor=q)
     finally:
-        if q is not None:
-            q.close()
+        q.close()
     actions = [
         Action(e["action"], e["column"] - 1, e["row"] - 1) for e in result["edits"]
     ]
@@ -89,8 +86,7 @@ def _run(seed, live):
         par=start.par,
         budget=start.budget,
         guides=start.guides,
-        live=live,
-        calls=q.calls if live else 0,
+        calls=q.calls,
         agent=agent,
     )
     (folder / "moves.json").write_text(
@@ -99,14 +95,11 @@ def _run(seed, live):
     return folder, data
 
 
-def launch(seed=599, live=True):
+def launch(seed=599):
     """Run the policy in a worker. Only the board, level and seed enter play()."""
     i, level, _ = puzzle(seed)
-    print(
-        f"Puzzle {i+1} of 194  •  Level {level}  •  Seed {seed}  •  "
-        + ("Live Qwen 9B" if live else "Cached Qwen")
-    )
-    return _worker.submit(_run, seed, live)
+    print(f"Puzzle {i+1} of 194  •  Level {level}  •  Seed {seed}  •  Live Qwen 9B")
+    return _worker.submit(_run, seed)
 
 
 def export(game, mode="agent"):

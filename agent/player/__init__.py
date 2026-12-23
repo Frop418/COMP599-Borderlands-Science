@@ -44,7 +44,7 @@ def stop_probability(s, level, first, history):
 
 
 class Agent(Assisted):
-    def __init__(self, *args, history=(), predictor=None, **kwargs):
+    def __init__(self, *args, history=(), predictor, **kwargs):
         self.rejected = {}
         self.history = list(history)[-3:]
         super().__init__(*args, predictor=Advisor(predictor), **kwargs)
@@ -92,7 +92,7 @@ class Agent(Assisted):
 
 
 class Model(PlayerModel):
-    def agent(self, state, level, history=(), *, seed, predictor=None):
+    def agent(self, state, level, history=(), *, seed, predictor):
         history = list(history)[-3:]
         stream, play = np.random.SeedSequence(seed).spawn(2)
         goal = self.goals(state, level, history, rng=np.random.default_rng(stream))[0]
@@ -107,8 +107,8 @@ class Model(PlayerModel):
         )
 
 
-def play(state, level, *, seed=599, history=(), model=None, limit=120, predictor=None):
-    """Simulate an agent game. By default use the bundled adapted Qwen predictions."""
+def play(state, level, *, seed=599, history=(), model=None, limit=120, predictor):
+    """Simulate an agent game. Supply a running Qwen server as predictor."""
     if model is not None and not isinstance(model, Model):
         raise TypeError("Expected an agent model")
     return _play(

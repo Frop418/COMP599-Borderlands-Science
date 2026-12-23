@@ -2,7 +2,6 @@
 
 import argparse
 import csv
-from functools import lru_cache
 import json
 from pathlib import Path
 import sys
@@ -126,7 +125,7 @@ def collect(predictor, run_id=0):
                 for j in range(3)
             ]
         )
-        if (i + 1) % 25 == 0 or i + 1 == len(cases):
+        if (i + 1) % 5 == 0 or i == 0 or i + 1 == len(cases):
             print(f"{i+1}/{len(cases)} puzzles", flush=True)
     return np.asarray(human, float), np.asarray(agent, float)
 
@@ -257,11 +256,6 @@ def report(folder, h, a):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--live",
-        action="store_true",
-        help="Query the installed trained checkpoint once per distinct context",
-    )
-    parser.add_argument(
         "--run-id",
         type=int,
         default=0,
@@ -276,19 +270,17 @@ def main():
         print("Running without Numba. This may take longer.", flush=True)
     else:
         policy.run = njit(policy.run)
-    server = predictor = None
-    if args.live:
-        from live import Q8, verify
+    from live import Q8, resolve_server
+    from setup_model import install
 
-        verify()
-        server = Q8()
-        predictor = lru_cache(maxsize=225)(server)
+    resolve_server()
+    install()
+    server = Q8()
     try:
-        h, a = collect(predictor, args.run_id)
+        h, a = collect(server, args.run_id)
     finally:
-        if server is not None:
-            print("Live Qwen calls", server.calls)
-            server.close()
+        print("Live Qwen calls", server.calls)
+        server.close()
     (ROOT / "outputs").mkdir(exist_ok=True)
     folder = Path(
         tempfile.mkdtemp(prefix=f"paper-{args.run_id}-", dir=ROOT / "outputs")

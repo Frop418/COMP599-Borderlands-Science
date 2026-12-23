@@ -1,4 +1,4 @@
-"""Play one puzzle offline. Pass --watch to display the board after each edit."""
+"""Play one puzzle with local Qwen inference. Pass --watch to display the board after each edit."""
 
 import argparse, json, sys, math
 from pathlib import Path
@@ -11,29 +11,27 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("puzzle", nargs="?")
 parser.add_argument("--seed", type=int, default=599)
 parser.add_argument("--watch", action="store_true")
-parser.add_argument(
-    "--cached",
-    action="store_true",
-    help="Use saved probabilities instead of live inference",
-)
 args = parser.parse_args()
 if args.seed < 0:
     parser.error("Use a nonnegative seed")
 try:
     s, level = load_puzzle(args.puzzle)
-    if args.cached:
-        result = play(s, level, seed=args.seed)
-    else:
-        from live import Q8
-
-        q = Q8()
-        try:
-            result = play(s, level, seed=args.seed, predictor=q)
-            print("Live Qwen calls:", q.calls, file=sys.stderr)
-        finally:
-            q.close()
 except (OSError, ValueError, TypeError, KeyError) as exc:
     parser.error(f"Check the puzzle file and compare with agent/core/demo.json. {exc}")
+try:
+    from live import Q8, resolve_server
+    from setup_model import install
+
+    resolve_server()
+    install()
+    q = Q8()
+    try:
+        result = play(s, level, seed=args.seed, predictor=q)
+        print("Live Qwen calls:", q.calls, file=sys.stderr)
+    finally:
+        q.close()
+except (OSError, ValueError, RuntimeError) as exc:
+    parser.error(f"Live Qwen failed. Check the README and inference.log. {exc}")
 if args.watch:
     watch(s, result)
     print(

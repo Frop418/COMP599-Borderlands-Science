@@ -29,7 +29,7 @@ def install(source=None):
         )
     if free < max(0, SIZE - (tmp.stat().st_size if tmp.exists() else 0)):
         raise OSError(
-            "Insufficient space for the 9.53 GB model. Free space or select LIVE = False."
+            "Insufficient space for the 9.53 GB model. Free up disk space and rerun setup."
         )
     if source:
         with Path(source).open("rb") as src, tmp.open("xb") as dst:
@@ -39,7 +39,11 @@ def install(source=None):
             raise RuntimeError(
                 "Install curl or pass the path to the original checkpoint."
             )
-        print("Downloading 9.53 GB from Hugging Face. Rerun to resume.", flush=True)
+        print(
+            "Downloading 9.53 GB from Hugging Face. Rerun to resume.",
+            file=sys.stderr,
+            flush=True,
+        )
         subprocess.run(
             [
                 "curl",
@@ -58,7 +62,11 @@ def install(source=None):
             ],
             check=True,
         )
-    print("Checking checkpoint and applying the trained output rows …", flush=True)
+    print(
+        "Checking checkpoint and applying the trained output rows …",
+        file=sys.stderr,
+        flush=True,
+    )
     original = digest(tmp)
     if original == BASE:
         raw = np.load(MODEL.parent.parent / "agent/core/adapter.npz")["raw"].tobytes()
@@ -72,7 +80,7 @@ def install(source=None):
     if MODEL.exists():
         raise FileExistsError(MODEL)
     tmp.rename(MODEL)
-    print("Verified trained Qwen checkpoint.")
+    print("Verified trained Qwen checkpoint.", file=sys.stderr)
 
 
 if __name__ == "__main__":

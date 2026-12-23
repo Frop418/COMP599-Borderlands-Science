@@ -43,7 +43,7 @@ function board(f){
 }
 function panel(k){
  const t=d[k],n=t.frames.length-1,i=Math.min(at,n),f=t.frames[i],e=f.edit,m=t.metrics;
- const label=k==='human'?'Recorded human':d.live?'Agent · Live Qwen 9B':'Agent · Cached Qwen';
+ const label=k==='human'?'Recorded human':'Agent · Live Qwen 9B';
  const stat=(title,v)=>'<div><small>'+title+'</small><b>'+v+'</b></div>';
  const action=e?(e[0]==='insert'?'Inserted':'Removed')+' gap · column '+(e[1]+1)+', row '+(e[2]+1):'Starting board';
  const status=i===n?(t.capped?'Edit limit':'Submitted'):f.score>=d.par?'At or above par':'Below par';

@@ -33,17 +33,18 @@ def load_puzzle(path=None):
     return State.start(cols, guides, d["par"], d["max_gaps"]), d["level"]
 
 
-def play(state, level, *, seed=599, history=(), model=None, limit=120, predictor=None):
+def play(state, level, *, seed=599, history=(), model=None, limit=120, predictor):
     """Return a JSON-ready transcript. Coordinate pairs are one-based from bottom left."""
     if model is None:
         from player import Model
+
         model = Model()
     agent = model.agent(
         state,
         level,
         history,
         seed=seed,
-        **({"predictor": predictor} if predictor is not None else {}),
+        predictor=predictor,
     )
     scores = [state.score]
     edits = []
