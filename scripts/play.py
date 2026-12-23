@@ -3,7 +3,7 @@
 import argparse, json, sys, math
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "agent"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent"))
 from player import play, load_puzzle
 from core.watch import watch
 

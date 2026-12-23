@@ -70,7 +70,7 @@ class Advisor:
         self.weights = np.array([0.5, 0.0, 0.0, 0.0])
         if not callable(live_predictor):
             raise ValueError(
-                "A live Qwen predictor is required. Run python setup_model.py first."
+                "A live Qwen predictor is required. Run python scripts/setup_model.py first."
             )
         self.predict = live_predictor
 

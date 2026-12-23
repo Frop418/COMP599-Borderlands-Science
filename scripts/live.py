@@ -8,7 +8,7 @@ import numpy as np
 from pathlib import Path
 import platform, shutil, hashlib, sys
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "model/BLS-Qwen3.5-9B-Q8_0.gguf"
 DIGEST = "480015a6392fa264efe1489cbe12a6415d57c3be38475941d6ef1d42916a1353"
 

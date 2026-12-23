@@ -2,10 +2,10 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import html, json, math, sys, tempfile
+import os, html, json, math, sys, tempfile
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "agent"))
 from core.board import State, Action
 from core.metrics import evaluate
@@ -16,7 +16,7 @@ _worker = ThreadPoolExecutor(max_workers=1)
 
 
 def read(name):
-    return json.loads((ROOT / name).read_text(encoding="utf8"))
+    return json.loads((ROOT / "data" / name).read_text(encoding="utf8"))
 
 
 def puzzle(seed):
@@ -115,7 +115,7 @@ def export(game, mode="agent"):
         if mode == "human":
             del data["agent"]
     page = (
-        (ROOT / "replay.html")
+        (ROOT / "scripts" / "replay.html")
         .read_text(encoding="utf8")
         .replace("__DATA__", json.dumps(data).replace("<", "\\u003c"))
     )
@@ -129,7 +129,7 @@ def show(game, mode="agent"):
 
     path = export(game, mode)
     print("Standalone replay saved in", path.parent.name)
-    display(FileLink(str(path.relative_to(ROOT))))
+    display(FileLink(os.path.relpath(path)))
     width = 1120 if mode == "compare" else 655
     display(
         HTML(

@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
@@ -27,10 +27,10 @@ def main():
     os.chdir(ROOT)
     from jupyterlab.labapp import main as lab
 
-    notebook = "COMP599_Replay.ipynb"
+    notebook = "notebooks/COMP599_Replay.ipynb"
     if "--statistics" in sys.argv:
         sys.argv.remove("--statistics")
-        notebook = "COMP599_Statistics.ipynb"
+        notebook = "notebooks/COMP599_Statistics.ipynb"
     sys.argv[1:1] = [notebook]
     lab()
 

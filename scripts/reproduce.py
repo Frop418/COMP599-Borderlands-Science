@@ -9,7 +9,7 @@ import tempfile
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "agent"))
 import player
 import core.policy as policy
@@ -109,8 +109,8 @@ def simulate(model, start, level, i, rep, predictor, run_id=0):
 
 
 def collect(predictor, run_id=0):
-    cases = json.loads((ROOT / "cases.json").read_text())
-    edits = json.loads((ROOT / "human_edits.json").read_text())
+    cases = json.loads((ROOT / "data" / "cases.json").read_text())
+    edits = json.loads((ROOT / "data" / "human_edits.json").read_text())
     model = player.Model()
     human, agent = [], []
     for i, (case, recording) in enumerate(zip(cases, edits, strict=True)):
