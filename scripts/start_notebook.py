@@ -24,6 +24,20 @@ def main():
         path = state / folder
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
         os.environ[name] = str(path)
+    # The launcher isolates Jupyter's data directory, so a user-level kernel
+    # installed during setup may be invisible. Bind this copy's interpreter.
+    from ipykernel.kernelspec import install
+    from jupyter_client.kernelspec import KernelSpecManager
+
+    data = Path(os.environ["JUPYTER_DATA_DIR"])
+    os.environ["JUPYTER_PATH"] = os.pathsep.join(
+        filter(None, (str(data), os.environ.get("JUPYTER_PATH")))
+    )
+    name = "comp599-bls"
+    manager = KernelSpecManager()
+    if (name not in manager.find_kernel_specs()
+            or manager.get_kernel_spec(name).argv[0] != sys.executable):
+        install(user=True, kernel_name=name, display_name="COMP599 (Python 3.12)")
     os.chdir(ROOT)
     from jupyterlab.labapp import main as lab
 

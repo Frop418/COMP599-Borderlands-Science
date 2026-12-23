@@ -2,47 +2,34 @@
 
 Alexandre Morin · McGill University · COMP 599
 
-This project tests how closely a trained agent reproduces human play in Borderlands Science. The agent combines a Markov policy with local Qwen3.5-9B inference before reaching the target score (par). It plays independently of the recorded human moves, which are used for replay and evaluation.
+How closely can an agent reproduce human play? This project compares **individual moves** within a puzzle and **achievement, efficiency and persistence** across 194 puzzles. The agent receives the starting board, puzzle constraints and difficulty level. Recorded human moves are used for comparison only.
 
 ## Quick start
 
 > [!IMPORTANT]
-> **Run setup once before opening either notebook.** Setup prepares the project without opening JupyterLab or starting the experiment.
+> **Run setup once before opening a notebook.** It downloads and assembles the 9.53 GB trained model, installs the dependencies and tests live inference. It leaves JupyterLab closed.
 
-1. [Download the latest project ZIP](https://github.com/Frop418/COMP599-Borderlands-Science/archive/refs/heads/main.zip) and extract it into a writable folder. Allow **16 GB of free disk space** and an internet connection. We recommend **16 GB of RAM** or more.
-2. Run the setup file beside this README. On **Apple Silicon Macs**, double-click `Setup_Model.command`. On **Windows x64**, double-click `Setup_Model.bat`. On **Ubuntu x64 or ARM64**, run `bash Setup_Model.command` from the extracted folder.
-3. When you see **SETUP COMPLETE**, open a file from [notebooks/](notebooks/) locally and select **Run All**. If prompted for a kernel, choose **COMP599 (Python 3.12)** or the Python interpreter in this project’s `.venv` folder.
+1. [Download the project ZIP](https://github.com/Frop418/COMP599-Borderlands-Science/archive/refs/heads/main.zip) and extract it into a writable folder. You need internet access and **16 GB of free disk space**. We recommend at least 16 GB of RAM.
+2. Run the setup file beside this README using the instructions below. Wait for **SETUP COMPLETE**.
+3. Open a notebook locally and select **Run All**. If prompted, choose **COMP599 (Python 3.12)** or this folder’s `.venv` interpreter.
 
-| Start here | What it does | Default setting |
+| Platform | Run once | Test status |
 | --- | --- | --- |
-| [COMP599_Replay.ipynb](notebooks/COMP599_Replay.ipynb) | Plays one puzzle and shows the agent and human side by side | `SEED = 599` |
-| [COMP599_Statistics.ipynb](notebooks/COMP599_Statistics.ipynb) | Runs 582 new simulations and generates the study tables and figures | `RUN_ID = 0` |
+| Apple Silicon Mac | Double-click `Setup_Model.command` | Tested with live Qwen |
+| Windows x64 | Double-click `Setup_Model.bat` | Untested |
+| Ubuntu x64 or ARM64 | Run `bash Setup_Model.command` in the extracted folder | Untested |
 
-Start with **Replay** to check your installation. GitHub displays a static preview. If you need a local notebook editor, [open the included JupyterLab](#open-jupyterlab).
-
-## Installation
-
-Setup uses curl and uv to prepare Python 3.12 in `.venv/`. No separate Python installation or API key is required. The installer reads both dependency files automatically.
-
-| Dependency file | Packages | Purpose |
+| Notebook | Purpose | Default |
 | --- | --- | --- |
-| [requirements.txt](requirements.txt) | NumPy | Gameplay and model calculations |
-| [requirements-notebook.txt](requirements-notebook.txt) | JupyterLab, IPykernel, Numba, Matplotlib and socksio | Notebook execution, accelerated simulation, figures and proxy support |
+| [Replay](notebooks/COMP599_Replay.ipynb) | Watch one agent game alongside a human game on the same board | `SEED = 599` |
+| [Statistics](notebooks/COMP599_Statistics.ipynb) | Compare 582 new simulations with 194 recorded games | `RUN_ID = 0` |
 
-### Model and runtime
+**Start with Replay.** GitHub previews are static. Use a local notebook editor or the included JupyterLab.
 
-The [trained Qwen3.5-9B Q8_0 checkpoint](https://github.com/Frop418/COMP599-Borderlands-Science/releases/tag/trained-q8-v1) is hosted separately from the code ZIP. Setup downloads the five parts, verifies their SHA-256 checksums and joins them into a single **9.53 GB** file in `model/`. The trained adapter is already included. Setup then tests a live prediction, stops the temporary server and registers the notebook kernel.
+<details>
+<summary>Open JupyterLab manually</summary>
 
-| Platform | Runtime and prerequisites |
-| --- | --- |
-| macOS, Apple Silicon | Bundled llama.cpp server. Tested on Apple Silicon. |
-| Windows x64 | PowerShell downloads the installer. Setup installs the CPU runtime. |
-| Ubuntu x64 or ARM64 | Setup downloads the matching CPU build. Requires Bash, tar and sha256sum. |
-| macOS, Intel | Install a compatible `llama-server` on your PATH before running `bash Setup_Model.command`. |
-
-### Open JupyterLab
-
-Skip this step if you already use a local notebook editor. Otherwise, run the command for your platform from the extracted project folder. The JupyterLab command opens Replay by default. Add `--statistics` to open Statistics instead.
+Run one command from the extracted folder. It opens Replay. Append `--statistics` to open Statistics instead.
 
 **macOS or Linux**
 
@@ -56,80 +43,116 @@ Skip this step if you already use a local notebook editor. Otherwise, run the co
 .\.venv\Scripts\python.exe scripts\start_notebook.py
 ```
 
-## Replay a game
-
-Run [COMP599_Replay.ipynb](notebooks/COMP599_Replay.ipynb) and press **Play** or move the slider to inspect individual edits. The comparison aligns the two games by edit number. The shorter game stays on its final board.
-
-With `SEED = 599`, the Apple Silicon test selected **puzzle 175 of 194, level 7**. The agent made 6 live Qwen calls and 7 edits. The recorded player made 14 edits. To try another game, change `SEED` to a nonnegative integer and rerun from the second code cell. The seed controls both puzzle selection and agent sampling. Different seeds can select the same puzzle.
-
-Each run creates a new `outputs/seed-<SEED>-…/` folder containing `moves.json` and three standalone replays, `agent.html`, `human.html` and `compare.html`.
-
-## Reproduce the study
-
-Run [COMP599_Statistics.ipynb](notebooks/COMP599_Statistics.ipynb) with **`RUN_ID = 0`** for the paper’s seed schedule. The notebook compares one recorded human game with three fresh simulations on each of 194 puzzles. Allow at least 30 minutes and potentially several hours on CPU. Keep the computer awake and run one notebook at a time.
-
-To repeat the experiment with different sampling seeds, set `RUN_ID` to another nonnegative integer and rerun from Section 2. The puzzle set stays fixed. Hardware and runtime differences can affect sampled moves, so the same seeds do not guarantee identical results.
-
-### Outputs
-
-Each run creates a new `outputs/paper-<RUN_ID>-…/` folder. Both interfaces produce five CSV files. Only the notebook renders the figures.
-
-| File | Paper reference | Contents |
-| --- | --- | --- |
-| `table2.csv` | Table 2 | Six behavioural rates from aggregate counts for 80,317 training games |
-| `summary.csv` | Section 3.1 | Submissions, capped games, complete puzzles and share of the achievement gap after par |
-| `distributions.csv`, `figure2.png` | Figure 2 | Sample sizes and percentiles for achievement, efficiency and persistence |
-| `postpar.csv` | Section 3.1 | Achievement at par and submission, change after par and persistence on complete puzzles |
-| `results.csv` | Sections 3.1 and 3.2 | Outcome means, move and stopping rates, differences and 95% confidence intervals |
-| `figure3.png` | Figure 3 | Placement, edits after par and immediate reversals |
-
-**Published run.** Of 582 simulations, 566 ended in submission and 16 reached the 120-edit limit. Six of those 16 never reached par and contributed only to achievement among the three primary outcomes. The post-par analysis retained 183 puzzles on which all three simulations reached par and submitted.
+</details>
 
 <details>
-<summary>Statistical methods and seed schedule</summary>
+<summary>Installation details and prerequisites</summary>
 
-Differences are agent minus human. Differences between rates are in percentage points. Pointwise 95% confidence intervals use 5,000 paired bootstrap samples. Each resampled puzzle retains its human game and all three simulations. Move rates pool eligible transitions.
+Setup uses curl and uv to find or download Python 3.12. It installs [gameplay dependencies](requirements.txt) and [notebook dependencies](requirements-notebook.txt) in `.venv/` and registers the project kernel. No API key is required.
 
-For zero-based puzzle index `i` and replicate `r` (0, 1 or 2), the offset is `i + 10000*r + 30000*RUN_ID`. Goal sampling uses `379100 + offset` and move selection uses `839105 + offset`. Qwen inference and bootstrap sampling each use seed 599. The replay notebook has an independent demonstration seed.
+The code ZIP and [trained Qwen3.5-9B Q8_0 model](https://github.com/Frop418/COMP599-Borderlands-Science/releases/tag/trained-q8-v1) are separate downloads. Setup retrieves the five model parts automatically, checks their SHA-256 hashes and verifies the assembled file in `model/`. The adapter is already merged.
 
-The evaluation uses the original puzzle order and no personal player history. Table 2 uses the aggregate counts in [scripts/reproduce.py](scripts/reproduce.py). The original training logs are excluded.
+Apple Silicon uses the bundled llama.cpp server. Windows requires PowerShell. Ubuntu requires Bash, tar and sha256sum. Both use downloaded CPU builds. Intel Macs are untested and require a compatible `llama-server` on PATH before running `bash Setup_Model.command`.
 
 </details>
 
-## Optional command-line use
+## Replay a game
+
+Press **Play** or use the slider to compare moves by edit number. With `SEED = 599`, the Apple Silicon test selected **puzzle 175 of 194, level 7**. The agent made 6 live Qwen calls and 7 edits. The human made 14 edits.
+
+Change `SEED` to a nonnegative integer and rerun from the second code cell to sample another game. The seed controls both puzzle selection and agent sampling. Different seeds can select the same puzzle.
+
+Each run saves `moves.json`, `agent.html`, `human.html` and `compare.html` under `outputs/seed-<SEED>-…/`.
+
+## Reproduce the study
+
+Run **Statistics** with `RUN_ID = 0` for the report’s seed schedule. The notebook generates three games per puzzle using live local inference. Allow 30 minutes to several hours on CPU. Keep the computer awake and run one notebook at a time.
+
+### Reference results
+
+Compare the means in `results.csv` with the reported run below. Figure 2 labels **medians**, which can differ from these means.
+
+| Outcome | Human mean | Agent mean | Agent − human (95% CI) |
+| --- | ---: | ---: | ---: |
+| Achievement (% of initial score deficit recovered) | 160.52% | 151.24% | −9.28 pp (−16.62 to −2.03) |
+| Efficiency (points per move to par) | 1.22 | 1.30 | +0.08 (−0.02 to +0.18) |
+| Persistence (edits after first reaching par) | 8.73 | 10.05 | +1.32 (−1.14 to +3.74) |
+
+Par is the puzzle’s target score. Achievement can exceed 100% when the final score exceeds par. Differences in percentages are expressed in percentage points (pp).
+
+Of 582 simulations, 566 submitted and 16 reached the 120-edit limit. Six never reached par, leaving 576 simulations for efficiency and persistence. The post-par analysis used 183 puzzles where all three simulations reached par and submitted.
+
+### Output files
+
+Each run creates a new folder under `outputs/paper-<RUN_ID>-…/`. The notebook produces all seven files. The terminal command produces the five CSVs.
+
+| Report | Files | What to check |
+| --- | --- | --- |
+| Table 2 | `table2.csv` | Six training rates calculated from aggregate counts |
+| Section 3.1 | `summary.csv`, `postpar.csv` | Submissions, capped games and score changes after par |
+| Sections 3.1–3.2 | `results.csv` | Means, move rates, differences and confidence intervals |
+| Figure 2 | `distributions.csv`, `figure2.png` | Outcome distributions and medians |
+| Figure 3 | `figure3.png` | Placement, edits after par and immediate reversals |
+
+<details>
+<summary>Seeds and confidence intervals</summary>
+
+Change `RUN_ID` to another nonnegative integer and rerun from Section 2 to vary sampling on the same puzzles. Hardware and runtime differences can affect sampled moves even with identical seeds.
+
+For zero-based puzzle index `i` and replicate `r` (0, 1 or 2), the offset is `i + 10000*r + 30000*RUN_ID`. Goal sampling uses `379100 + offset` and move selection uses `839105 + offset`. Qwen inference and bootstrap sampling each use seed 599. Replay uses a separate seed schedule.
+
+Pointwise 95% confidence intervals use 5,000 paired bootstrap samples. Each resampled puzzle retains its human game and all three simulations. Move rates pool eligible transitions.
+
+</details>
+
+## Data and model
+
+The study used non-skipped level 6–8 submissions from nine public Borderlands Science batches accessed through [McGill’s citizen science dataset](https://dataset.cs.mcgill.ca/citizen-science-games/) with Brain Drain 1.0.1 (manifest `1797613798`, category `pareto_close`). We excluded games that never reached par or whose replay failed to reproduce the submitted board or score.
+
+Four held-out batches supplied 69 level 6, 64 level 7 and 61 level 8 games. [Puzzle definitions and scores](data/cases.json) correspond by index to [recorded edits](data/human_edits.json). The evaluation uses no individual player history.
+
+Before first reaching par, the [agent](agent/player/) gives equal weight to Qwen and Markov probabilities for edit categories. The Markov policy chooses among edits within each category. After reaching par, the Markov policy ranks edits and a logistic model estimates when to submit. Submission requires a current score at or above par.
+
+**Reproduction scope.** This package evaluates the trained agent. It excludes the original training logs and training pipeline. [The evaluation script](scripts/reproduce.py) reconstructs Table 2 from aggregate counts for 80,317 training games.
+
+<details>
+<summary>Optional terminal commands and custom puzzles</summary>
 
 Run these commands from the project folder after setup. On Windows, replace `.venv/bin/python` with `.\.venv\Scripts\python.exe`.
 
 | Task | Command |
 | --- | --- |
 | Watch the [built-in level 6 puzzle](agent/core/demo.json) | `.venv/bin/python scripts/play.py --seed 599 --watch` |
-| Save a custom game transcript | `.venv/bin/python scripts/play.py puzzle.json --seed 42 > replay.json` |
-| Reproduce the study CSV files | `.venv/bin/python scripts/reproduce.py --run-id 0` |
+| Save a custom game | `.venv/bin/python scripts/play.py puzzle.json --seed 42 > replay.json` |
+| Generate the study CSVs | `.venv/bin/python scripts/reproduce.py --run-id 0` |
 
-The terminal demo uses a fixed board, so its seed controls only the agent. For a custom puzzle, copy `agent/core/demo.json` to `puzzle.json` and edit the columns, guides, level (6–8), par and gap budget. List columns and guides from bottom to top. Start below par with a positive gap budget.
+The terminal demo uses a fixed board. For a custom puzzle, copy `agent/core/demo.json` to `puzzle.json` and edit the columns, guides, level (6–8), par and gap budget. List columns and guides from bottom to top. Start below par with a positive gap budget.
+
+</details>
+
+## Repository layout
+
+- [notebooks/](notebooks/) contains the two entry points. [scripts/](scripts/) handles setup, replay and evaluation.
+- [agent/](agent/) contains the decision policy and learned parameters. [data/](data/) contains the evaluation games.
+- [model/](model/) holds checkpoint metadata and the downloaded model. [runtime/](runtime/) contains the Apple Silicon server.
 
 ## Troubleshooting
 
-| Problem | What to do |
+| Problem | Action |
 | --- | --- |
-| Setup does not open | From the extracted folder, run `bash Setup_Model.command` on macOS or Linux, or `.\Setup_Model.bat` in PowerShell. |
-| A download stops | Check free disk space and your connection, then rerun setup in the same folder to resume. |
-| A checksum fails | For a damaged model part or checkpoint, move the affected file out of `model/` and rerun setup. |
-| Notebook uses the wrong environment | Select this project’s `.venv` interpreter. If you moved the folder or changed copies, rerun setup and restart the editor. |
-| Live inference fails | Close other simulator sessions and check `inference.log`. For a custom runtime, set `BLS_SERVER` to the executable’s absolute path before starting setup and your editor. |
-| Replay controls are blank | Open `compare.html` in the latest replay output folder with a browser. |
+| Setup does not open | Run `bash Setup_Model.command` on macOS or Linux, or `.\Setup_Model.bat` in PowerShell from the project folder. |
+| Download interrupted | Check disk space and rerun setup in the same folder to resume. |
+| Model checksum failed | Move the affected file out of `model/` and rerun setup. |
+| Kernel missing or incorrect | Select this project’s `.venv` interpreter. If you changed project copies, rerun setup and restart the editor. |
+| Live inference failed | Close other simulator sessions and inspect `inference.log` in the project folder. |
+| Replay blank | Open the latest `compare.html` directly in a browser. |
 
-## Repository structure
+For unresolved problems, [open an issue](https://github.com/Frop418/COMP599-Borderlands-Science/issues) with your operating system, the failing step and the error message. Remove personal paths and credentials.
 
-| Directory | Contents |
-| --- | --- |
-| [notebooks/](notebooks/) | Interactive replay and statistical evaluation |
-| [agent/](agent/) | Board rules, decision policy, trained parameters and adapter |
-| [data/](data/) | Study puzzles, human scores and recorded edits |
-| [scripts/](scripts/) | Installation, inference, playback and analysis code |
-| [model/](model/) | Model checksums, license and provenance |
-| [runtime/](runtime/) | Apple Silicon inference server and libraries |
+## References and licenses
 
-## Licenses
+- Sarrazin-Gendron, R., Ghasemloo Gheidari, P., Butyaev, A., et al. (2025). [Improving microbial phylogeny with citizen science within a mass-market video game](https://doi.org/10.1038/s41587-024-02175-6). *Nature Biotechnology*, 43, 76–84.
+- Qwen Team. [Qwen3.5-9B model card](https://huggingface.co/Qwen/Qwen3.5-9B). See the [model notice](model/NOTICE) for the Unsloth quantization, trained update and checksums.
+- [llama.cpp b13559](https://github.com/ggml-org/llama.cpp/releases/tag/b13559) provides local inference.
 
-See the [Qwen model notice](model/NOTICE), [model license](model/LICENSE) and [llama.cpp license](runtime/LICENSE).
+The [model license](model/LICENSE) and [runtime license](runtime/LICENSE) cover their respective components. No separate license is specified for the original project code or bundled gameplay data.
