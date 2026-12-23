@@ -1,0 +1,43 @@
+name: Publish verified trained checkpoint
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/checkpoint.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'Frop418/COMP599-Borderlands-Science' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild from the pinned base and trained rows
+        run: |
+          python -m pip install -r requirements.txt
+          python scripts/setup_model.py
+          cd model
+          tail -1 SHA256SUMS.txt | sha256sum -c -
+      - name: Stage verified parts, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd model
+          tag=trained-q8-v1
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Trained Qwen3.5-9B Q8_0 (9.53 GB)" --notes "Full trained checkpoint for the Borderlands Science agent. Download the five numbered parts into model/ and run python scripts/setup_model.py from the project root. LICENSE and NOTICE cover the model. SHA256SUMS.txt lists the part and merged hashes." LICENSE NOTICE SHA256SUMS.txt
+          for i in 0 1 2 3 4; do
+            name=BLS-Qwen3.5-9B-Q8_0.gguf
+            part="$name.00$((i+1))"
+            dd if="$name" of="$part" bs=8000000 skip=$((240*i)) count=240 status=none
+            sed -n "$((i+1))p" SHA256SUMS.txt | sha256sum -c -
+            gh release upload "$tag" "$part"
+            rm "$part"
+          done
+          gh release edit "$tag" --draft=false
