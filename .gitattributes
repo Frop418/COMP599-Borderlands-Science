@@ -1,0 +1,8 @@
+*.py text eol=lf
+*.md text eol=lf
+*.ipynb text eol=lf
+*.npy binary
+*.npz binary
+*.dylib binary
+runtime/llama-server binary
+*.csv -text

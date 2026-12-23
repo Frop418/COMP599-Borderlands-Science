@@ -1,0 +1,36 @@
+{
+  "level": 6,
+  "columns": [
+    "GGGTTAT",
+    "TAGT",
+    "TTGTCG",
+    "CGAACA",
+    "ATATCC",
+    "GCACGA",
+    "ATGTCT",
+    "TGATAG",
+    "CATTCC",
+    "GGATCA",
+    "ATAGCA",
+    "CAAACG",
+    "GGTAA",
+    "GCCTGG",
+    "ATTTCA"
+  ],
+  "guides": [
+    "-G",
+    "CT",
+    "-T",
+    "GT",
+    "GA",
+    "-C",
+    "TG",
+    "CT",
+    "AC",
+    "-T",
+    "AT",
+    "AG"
+  ],
+  "par": 42,
+  "max_gaps": 11
+}

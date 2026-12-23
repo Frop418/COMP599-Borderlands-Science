@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Borderlands Science | Game replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091324;color:#f3f7ff;font:14px system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:16px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{color:#84e4d6;font-weight:700;letter-spacing:1.4px;font-size:12px;margin:0 0 14px}#meta{color:#c3cfe4;letter-spacing:0;font-weight:500}section{display:grid;gap:12px}article{background:#14233a;padding:14px;border-radius:14px;min-width:0}h2{font-size:20px;margin:0}small,footer{font-size:12px;color:#b6c8df}.stats{font-variant-numeric:tabular-nums;display:flex;gap:12px;text-align:center}.stats b{display:block;font-size:18px}.stats small{font-size:10px;letter-spacing:1px}svg{display:block;width:100%;margin:6px auto 0;max-height:365px}.action{font-size:13px;color:#f5ce70;padding:8px 0;min-height:34px}.metrics{border-top:1px solid #344863;padding-top:9px;color:#d1e1f5;display:flex;justify-content:space-between;gap:4px;font-size:12px;flex-wrap:wrap}.metrics b{color:white}nav{margin:12px 0 10px;justify-content:flex-start}button,select{color:white;background:#233652;border:0;padding:8px 12px;border-radius:7px;font:inherit;cursor:pointer}button:hover{background:#42577b}#toggle{background:#82e4d6;color:#0b2235;font-weight:bold;min-width:78px}input{accent-color:#82e4d6;min-width:75px;flex:1}footer{line-height:1.6}output{min-width:70px;text-align:center}button:focus-visible{outline:2px solid white}@media(max-width:720px){section{grid-template-columns:1fr!important}article{padding:10px}main{padding:10px}}
+</style>
+<main><header>BORDERLANDS SCIENCE <span id="meta"></span></header>
+<section></section>
+<nav><button id="toggle">Play</button><button id="back" aria-label="Previous edit">−1</button><button id="next" aria-label="Next edit">+1</button>
+<input aria-label="Edit number" type="range" min="0" value="0"><output></output>
+<select aria-label="Playback speed"><option value="1600">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option><option value="200">4×</option></select></nav>
+<footer>Gold tiles are gaps. A dark dot marks a guide match. The white outline marks the last edit. <span id="note"></span></footer></main>
+<script>
+const d=__DATA__, $=s=>document.querySelector(s), sides=d.mode==='compare'?['human','agent']:[d.mode];
+const colors={A:'#68d9cd',C:'#b299ff',G:'#ffb566',T:'#77acff','-':'#ffdc70'};
+const last=Math.max(...sides.map(k=>d[k].frames.length-1));
+$('main').style.maxWidth=sides.length===2?'1120px':'655px';
+$('section').style.gridTemplateColumns='repeat('+sides.length+',minmax(0,1fr))';
+$('#meta').textContent='Puzzle '+(d.index+1)+'   •   Level '+d.level+'   •   Par '+d.par+'   •   Seed '+d.seed;
+$('#note').textContent=sides.length===2?'Boards advance by edit number, not elapsed time. The shorter game holds its final board.':'Playback shows edits at a fixed interval.';
+$('input').max=last;
+let at=0,timer=null;
+const text=(x,y,s,c='#b3c7e3',z=12)=>'<text x="'+x+'" y="'+y+'" font-size="'+z+'" fill="'+c+'" font-weight="650" text-anchor="middle">'+s+'</text>';
+function board(f){
+ const n=f.board.length,h=d.guides.length,w=476/n,dy=Math.min(30,328/h);
+ let a='<svg viewBox="0 0 542 '+(h*dy+26)+'" role="img" aria-label="Board at edit '+at+'">'+text(26,14,'Guides');
+ function tile(x,y,ch,match,active,step){
+ let color=colors[ch]||'#1d304a';
+ const width=step-3,height=dy-3;
+ a+='<rect x="'+(x-width/2)+'" y="'+(y-height/2)+'" width="'+width+'" height="'+height+'" rx="4" fill="'+color+'" stroke="'+(active?'white':'none')+'" stroke-width="2.5"/>';
+ if(ch)a+=text(x,y+4,ch==='-'?'–':ch,'#10203a',13);
+ if(match)a+='<circle cx="'+(x+width/2-3.8)+'" cy="'+(y-height/2+3.8)+'" r="2.1" fill="#0c2037"/>';
+ }
+ for(let j=0;j<h;j++){
+ const y=22+(h-j-0.5)*dy;
+ d.guides[j].forEach((ch,b)=>tile(13+b*26,y,ch==='-'?'':ch,false,false,26));
+ f.board.forEach((col,i)=>{
+ const x=62+(i+.5)*w,ch=col[j];
+ if(!j)a+=text(x,14,i+1);
+ tile(x,y,ch,ch&&ch!=='-'&&d.guides[j].includes(ch),f.edit&&i===f.edit[1]&&j===f.edit[2],w);
+ });
+ }return a+'</svg>';
+}
+function panel(k){
+ const t=d[k],n=t.frames.length-1,i=Math.min(at,n),f=t.frames[i],e=f.edit,m=t.metrics;
+ const label=k==='human'?'Recorded human':d.live?'Agent · Live Qwen 9B':'Agent · Cached Qwen';
+ const stat=(title,v)=>'<div><small>'+title+'</small><b>'+v+'</b></div>';
+ const action=e?(e[0]==='insert'?'Inserted':'Removed')+' gap · column '+(e[1]+1)+', row '+(e[2]+1):'Starting board';
+ const status=i===n?(t.capped?'Edit limit':'Submitted'):f.score>=d.par?'At or above par':'Below par';
+ const metrics=i===n?['Achievement <b>'+m.achievement_pct.toFixed(1)+'%</b>','Efficiency <b>'+(m.efficiency==null?'—':m.efficiency.toFixed(2))+'</b>','Persistence <b>'+(m.persistence_moves??'—')+'</b>']:['Finish the replay to see the three measures.'];
+ return '<article><div class="row"><div><h2>'+(k==='human'?'Human':'Agent')+'</h2><small>'+label+'</small></div><div class="stats">'+stat('SCORE',f.score)+stat('EDIT',i+' / '+n)+stat('GAPS LEFT',f.free)+'</div></div>'+board(f)+'<div class="row action"><span>'+action+'</span><strong>'+status+'</strong></div><div class="metrics">'+metrics.map(v=>'<span>'+v+'</span>').join('')+'</div></article>';
+}
+function stop(){clearInterval(timer);timer=null;$('#toggle').textContent=at===last?'Replay':'Play'}
+function draw(i){at=Math.max(0,Math.min(i,last));$('section').innerHTML=sides.map(panel).join('');$('input').value=at;$('output').textContent=at+' / '+last;if(at===last||!timer)stop()}
+function start(){if(at===last)draw(0);$('#toggle').textContent='Pause';timer=setInterval(()=>draw(at+1),Number($('select').value))}
+$('#toggle').onclick=()=>timer?stop():start();
+$('select').onchange=()=>{if(timer){stop();start()}};
+$('#back').onclick=()=>{stop();draw(at-1)};$('#next').onclick=()=>{stop();draw(at+1)};
+$('input').oninput=e=>{stop();draw(Number(e.target.value))};draw(0);
+</script></html>
