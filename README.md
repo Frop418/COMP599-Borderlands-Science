@@ -178,6 +178,12 @@ The terminal demo uses a fixed board. For a custom puzzle, copy `agent/core/demo
 
 For unresolved problems, [open an issue](https://github.com/Frop418/COMP599-Borderlands-Science/issues) with your operating system, the failing step and the error message. Remove personal paths and credentials.
 
+## Disclosure of AI use
+
+I used ChatGPT and Codex to help design the agent, write and debug the Python code, develop the Jupyter notebooks and setup scripts, and prepare this README. I also used these tools to run simulations, analyse results, create figures, test reproducibility from a fresh download, and draft and revise the report.
+
+During gameplay, the agent queries the adapted Qwen3.5-9B model locally to help select moves before reaching par. The human replays come from recorded Borderlands Science submissions.
+
 ## References and licenses
 
 - Sarrazin-Gendron, R., Ghasemloo Gheidari, P., Butyaev, A., et al. (2025). [Improving microbial phylogeny with citizen science within a mass-market video game](https://doi.org/10.1038/s41587-024-02175-6). *Nature Biotechnology*, 43, 76–84.
