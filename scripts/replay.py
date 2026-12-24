@@ -1,7 +1,8 @@
 """Recorded puzzle selection, independent agent runs, and offline replay exports."""
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
+from time import monotonic
 import os, html, json, math, sys, tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -9,7 +10,7 @@ sys.path.insert(0, str(ROOT / "agent"))
 from core.board import State, Action
 from core.metrics import evaluate
 from player import play
-from live import Q8
+from live import Q8, verify
 
 _worker = ThreadPoolExecutor(max_workers=1)
 
@@ -135,8 +136,69 @@ def show(game, mode="agent"):
     print("Standalone replay saved in", path.parent.name)
     display(FileLink(os.path.relpath(path)))
     width = 1120 if mode == "compare" else 655
-    display(
+    return display(
         HTML(
             f'<iframe title="{mode} replay" sandbox="allow-scripts" style="width:100%;max-width:{width}px;height:690px;border:0" srcdoc="{html.escape(path.read_text(encoding="utf8"),quote=True)}"></iframe>'
-        )
+        ),
+        display_id=True,
     )
+
+
+class ReplaySession:
+    """Keep notebook panels tied to one completed simulation in this kernel."""
+
+    def __init__(self):
+        self.game = None
+        self.panels = {}
+
+    def reset(self):
+        from IPython.display import Markdown
+
+        self.game = None
+        for panel in self.panels.values():
+            if panel is not None:
+                panel.update(Markdown("Selection changed. Rerun this cell to refresh the replay."))
+        self.panels.clear()
+
+    def select(self, puzzle_id, seed):
+        self.reset()
+        if type(seed) is not int or seed < 0:
+            raise ValueError("Choose a nonnegative integer seed.")
+        _, level, start = puzzle(puzzle_id)
+        print(f"Puzzle {puzzle_id} · Level {level} · {len(start.board)} columns · "
+              f"Par {start.par:g} · {start.budget} gaps · Agent seed {seed}")
+
+    def run_agent(self, puzzle_id, seed):
+        from IPython.display import Markdown, display
+
+        self.reset()
+        print("Checking the trained model…", flush=True)
+        verify()
+        started = monotonic()
+        job = launch(seed=seed, puzzle_id=puzzle_id)
+        status = display(Markdown("Starting live Qwen…"), display_id=True)
+        while not job.done():
+            wait([job], timeout=2)
+            if status is not None and not job.done():
+                status.update(Markdown(f"Running live Qwen · {monotonic() - started:.0f} s elapsed"))
+        self.game = job.result()
+        info = self.game[1]
+        message = (f"{info['calls']} live Qwen calls · "
+                   f"{len(info['agent']['frames']) - 1} edits · {monotonic() - started:.1f} s")
+        if status is not None:
+            status.update(Markdown(message))
+        else:
+            print(message)
+        self.panels["agent"] = show(self.game, "agent")
+
+    def view(self, mode, puzzle_id, seed):
+        if mode not in ("human", "compare"):
+            raise ValueError("Choose human or compare.")
+        if self.game is None:
+            raise RuntimeError("Run the agent in Section 3 first.")
+        info = self.game[1]
+        if (info["index"] + 1, info["seed"]) != (puzzle_id, seed):
+            raise RuntimeError("Selection changed. Run Sections 2 and 3 again.")
+        self.panels[mode] = show(self.game, mode)
+        if mode == "compare":
+            print("Verified identical starting tiles, guides, par and gap budget.")

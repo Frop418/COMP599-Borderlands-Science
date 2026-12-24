@@ -7,11 +7,11 @@ How closely can an agent reproduce human play? This project compares **individua
 ## Quick start
 
 > [!IMPORTANT]
-> **Run setup once before opening a notebook.** It downloads and assembles the 9.53 GB trained model, installs the dependencies and tests live inference. It leaves JupyterLab closed.
+> **Run setup before opening a notebook.** It installs Python dependencies, downloads and assembles the 9.53 GB trained Qwen model, and tests live inference. No API key is required. Setup leaves JupyterLab closed.
 
-1. [Download the project ZIP](https://github.com/Frop418/COMP599-Borderlands-Science/archive/refs/heads/main.zip) and extract it into a writable folder. You need internet access and **16 GB of free disk space**. We recommend at least 16 GB of RAM.
-2. Run the setup file beside this README using the instructions below. Wait for **SETUP COMPLETE**.
-3. Open a notebook locally and select **Run All**. If prompted, choose **COMP599 (Python 3.12)** or this folder’s `.venv` interpreter.
+1. [Download the project ZIP](https://github.com/Frop418/COMP599-Borderlands-Science/archive/refs/heads/main.zip) and extract it into a writable folder. You need an internet connection and **16 GB of free disk space**.
+2. Run the setup file beside this README for your platform. Wait for **SETUP COMPLETE**.
+3. Open [Replay](notebooks/COMP599_Replay.ipynb) locally and select **Run All**. Choose **COMP599 (Python 3.12)** or this installation’s `.venv` if prompted.
 
 | Platform | Run once | Test status |
 | --- | --- | --- |
@@ -19,12 +19,29 @@ How closely can an agent reproduce human play? This project compares **individua
 | Windows x64 | Double-click `Setup_Model.bat` | Untested |
 | Ubuntu x64 or ARM64 | Run `bash Setup_Model.command` in the extracted folder | Untested |
 
+## System requirements
+
+We recommend at least 16 GB of RAM. Keep the extracted project in the same location after setup. If you have multiple copies, check the full kernel path before running either notebook.
+
+<details>
+<summary>Dependencies, model download and platform details</summary>
+
+Setup uses curl and uv to find or download Python 3.12. It installs [gameplay dependencies](requirements.txt) and [notebook dependencies](requirements-notebook.txt) in `.venv/` and registers the project kernel.
+
+The code ZIP and [trained Qwen3.5-9B Q8_0 model](https://github.com/Frop418/COMP599-Borderlands-Science/releases/tag/trained-q8-v1) are separate downloads. Setup retrieves the five model parts automatically, checks their SHA-256 hashes and verifies the assembled file in `model/`. The adapter is already merged.
+
+Apple Silicon uses the bundled llama.cpp server. Windows requires PowerShell. Ubuntu requires Bash, tar and sha256sum. Both use downloaded CPU builds. Intel Macs are untested and require a compatible `llama-server` on PATH before running `bash Setup_Model.command`.
+
+</details>
+
+## Running the notebooks
+
+GitHub previews are static. Open the extracted folder in VS Code or use the included JupyterLab. Run one notebook at a time.
+
 | Notebook | Purpose | Default |
 | --- | --- | --- |
 | [Replay](notebooks/COMP599_Replay.ipynb) | Watch the agent, the recorded player, then both side by side | `PUZZLE_ID = 189`, `SEED = 599` |
-| [Statistics](notebooks/COMP599_Statistics.ipynb) | Compare 582 new simulations with 194 recorded games | `RUN_ID = 0` |
-
-**Start with Replay.** GitHub previews are static. Use a local notebook editor or the included JupyterLab. The statistics notebook runs the full study when you choose **Run All**.
+| [Statistics](notebooks/COMP599_Statistics.ipynb) | Compare 582 new simulations with 194 recorded games | `RUN_ID = 0`, `N_PUZZLES = 194` |
 
 <details>
 <summary>Select the correct kernel in VS Code</summary>
@@ -52,35 +69,32 @@ Run one command from the extracted folder. It opens Replay. Append `--statistics
 
 </details>
 
-<details>
-<summary>Installation details and prerequisites</summary>
+### Replay a game
 
-Setup uses curl and uv to find or download Python 3.12. It installs [gameplay dependencies](requirements.txt) and [notebook dependencies](requirements-notebook.txt) in `.venv/` and registers the project kernel. No API key is required.
+Run the five code cells in order. To change the game, edit Section 2 and **run that cell and all cells below it**. You can stop after the agent or the human replay.
 
-The code ZIP and [trained Qwen3.5-9B Q8_0 model](https://github.com/Frop418/COMP599-Borderlands-Science/releases/tag/trained-q8-v1) are separate downloads. Setup retrieves the five model parts automatically, checks their SHA-256 hashes and verifies the assembled file in `model/`. The adapter is already merged.
+| Section | What happens |
+| --- | --- |
+| 1. Environment | Confirms Python 3.12 and the project environment. |
+| 2. Selection | `PUZZLE_ID` (1–194) selects a board and its human recording. `SEED` (a nonnegative integer) controls the agent’s random choices. |
+| 3. Agent | Checks the model, runs live inference and displays the agent alone. |
+| 4. Human | Displays the recorded human moves for the same puzzle. |
+| 5. Comparison | Checks the starting boards and displays both games side by side. |
 
-Apple Silicon uses the bundled llama.cpp server. Windows requires PowerShell. Ubuntu requires Bash, tar and sha256sum. Both use downloaded CPU builds. Intel Macs are untested and require a compatible `llama-server` on PATH before running `bash Setup_Model.command`.
+Try puzzle 189 with seeds 599 and 600. The human moves stay fixed. Each view has its own **Play** button and slider. Move the slider to zero to compare starting boards. Playback and the last two cells make no further model calls.
 
-</details>
-
-## Replay a game
-
-Run both code cells once. To try another game, change either value in Section 2 and rerun that cell. The agent plays once using live Qwen. Playback and seeking make no further model calls.
-
-- `PUZZLE_ID` (1–194) selects the board and its recorded human game. Puzzle 189 has 19 columns containing two to five tiles each. To revisit the earlier examples, choose 175 or 57.
-- `SEED` (any nonnegative integer) controls the agent’s random choices. Try 599 and 600 on the same puzzle. The human moves stay fixed.
-
-Watch the three inline replays in order. Each has its own **Play** button and slider.
-
-1. **Agent** shows the new live Qwen run.
-2. **Human** shows the recorded moves on the same board.
-3. **Comparison** advances both games by edit number. Drag the slider to zero to compare starting boards.
-
-All three views refresh together from one agent run. Files are saved as `moves.json`, `agent.html`, `human.html` and `compare.html` in `outputs/puzzle-<PUZZLE_ID>-seed-<SEED>-…/`.
+The agent saves `moves.json` and `agent.html` in `outputs/puzzle-<PUZZLE_ID>-seed-<SEED>-…/`. Sections 4 and 5 add `human.html` and `compare.html` to the same folder.
 
 ## Reproduce the study
 
-Run **Statistics** with `RUN_ID = 0` for the report’s seed schedule. The notebook generates three games per puzzle using live local inference. Allow 30 minutes to several hours on CPU. Keep the computer awake and run one notebook at a time.
+In [Statistics](notebooks/COMP599_Statistics.ipynb), choose a mode in Section 2 **before selecting Run All**. Both modes run live local inference. Keep the computer awake.
+
+| Mode | N_PUZZLES | Simulations | Output folder |
+| --- | ---: | ---: | --- |
+| Quick check | 5 | 15 | `outputs/quick-5-<RUN_ID>-…/` |
+| Full study (default) | 194 | 582 | `outputs/paper-<RUN_ID>-…/` |
+
+Keep `RUN_ID = 0` for the paper’s seed schedule. The quick check uses the first five puzzles and their original seeds. Use it to verify the pipeline only. Some confidence intervals may be unavailable with five puzzles, and the post-par share can be unstable. Compare the **full study** with the reference results below. Allow 30 minutes to several hours on CPU.
 
 ### Reference results
 
@@ -98,7 +112,7 @@ Of 582 simulations, 566 submitted and 16 reached the 120-edit limit. Six never r
 
 ### Output files
 
-Each run creates a new folder under `outputs/paper-<RUN_ID>-…/`. The notebook produces all seven files. The terminal command produces the five CSVs.
+Each run creates a separate output folder. The notebook produces all seven files. The terminal command produces the five CSVs.
 
 | Report | Files | What to check |
 | --- | --- | --- |
@@ -138,6 +152,7 @@ Run these commands from the project folder after setup. On Windows, replace `.ve
 | --- | --- |
 | Watch the [built-in level 6 puzzle](agent/core/demo.json) | `.venv/bin/python scripts/play.py --seed 599 --watch` |
 | Save a custom game | `.venv/bin/python scripts/play.py puzzle.json --seed 42 > replay.json` |
+| Check five puzzles | `.venv/bin/python scripts/reproduce.py --run-id 0 --n-puzzles 5` |
 | Generate the study CSVs | `.venv/bin/python scripts/reproduce.py --run-id 0` |
 
 The terminal demo uses a fixed board. For a custom puzzle, copy `agent/core/demo.json` to `puzzle.json` and edit the columns, guides, level (6–8), par and gap budget. List columns and guides from bottom to top. Start below par with a positive gap budget.
@@ -157,9 +172,9 @@ The terminal demo uses a fixed board. For a custom puzzle, copy `agent/core/demo
 | Setup does not open | Run `bash Setup_Model.command` on macOS or Linux, or `.\Setup_Model.bat` in PowerShell from the project folder. |
 | Download interrupted | Check disk space and rerun setup in the same folder to resume. |
 | Model checksum failed | Move the affected file out of `model/` and rerun setup. |
-| Kernel missing or incorrect | Select this project’s `.venv` interpreter. If you changed project copies, rerun setup and restart the editor. |
+| Kernel missing or incorrect | Select this project’s `.venv` interpreter. Check that the path belongs to the folder you opened, even if two kernels show the same version. |
 | Live inference failed | Close other simulator sessions and inspect `inference.log` in the project folder. |
-| Replay blank | Open the latest `compare.html` directly in a browser. |
+| Replay blank | Open the HTML file linked under the relevant cell in a browser. |
 
 For unresolved problems, [open an issue](https://github.com/Frop418/COMP599-Borderlands-Science/issues) with your operating system, the failing step and the error message. Remove personal paths and credentials.
 

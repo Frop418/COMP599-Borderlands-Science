@@ -108,9 +108,15 @@ def simulate(model, start, level, i, rep, predictor, run_id=0):
     return summarize(start, actions, not state.ended)
 
 
-def collect(predictor, run_id=0):
+def collect(predictor, run_id=0, n_puzzles=194):
     cases = json.loads((ROOT / "data" / "cases.json").read_text())
     edits = json.loads((ROOT / "data" / "human_edits.json").read_text())
+    if len(cases) != 194 or len(edits) != len(cases):
+        raise ValueError("Expected 194 paired cases and recordings. Restore both data files.")
+    if n_puzzles not in (5, 194):
+        raise ValueError("Choose 5 for verification or 194 for the full study.")
+    # Preserve the original puzzle indices and seeds, even for the short run.
+    cases, edits = cases[:n_puzzles], edits[:n_puzzles]
     model = player.Model()
     human, agent = [], []
     for i, (case, recording) in enumerate(zip(cases, edits, strict=True)):
@@ -261,7 +267,13 @@ def main():
         default=0,
         help="Seed block for simulation (0 reproduces the paper)",
     )
+    parser.add_argument(
+        "--n-puzzles", type=int, choices=(5, 194), default=194,
+        help="Use the first 5 puzzles for verification or all 194 for the study.",
+    )
     args = parser.parse_args()
+    if args.n_puzzles == 5:
+        print("Quick check only · 5 puzzles · 15 simulations", flush=True)
     if args.run_id < 0:
         parser.error("--run-id must be nonnegative")
     try:
@@ -277,13 +289,14 @@ def main():
     install()
     server = Q8()
     try:
-        h, a = collect(server, args.run_id)
+        h, a = collect(server, args.run_id, args.n_puzzles)
     finally:
         print("Live Qwen calls", server.calls)
         server.close()
     (ROOT / "outputs").mkdir(exist_ok=True)
+    label = "quick-5" if args.n_puzzles == 5 else "paper"
     folder = Path(
-        tempfile.mkdtemp(prefix=f"paper-{args.run_id}-", dir=ROOT / "outputs")
+        tempfile.mkdtemp(prefix=f"{label}-{args.run_id}-", dir=ROOT / "outputs")
     )
     report(folder, h, a)
     print("Results saved in", folder)
