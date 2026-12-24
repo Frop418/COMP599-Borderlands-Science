@@ -16,7 +16,7 @@ const colors={A:'#68d9cd',C:'#b299ff',G:'#ffb566',T:'#77acff','-':'#ffdc70'};
 const last=Math.max(...sides.map(k=>d[k].frames.length-1));
 $('main').style.maxWidth=sides.length===2?'1120px':'655px';
 $('section').style.gridTemplateColumns='repeat('+sides.length+',minmax(0,1fr))';
-$('#meta').textContent='Puzzle '+(d.index+1)+'   •   Level '+d.level+'   •   Par '+d.par+'   •   Seed '+d.seed;
+$('#meta').textContent='Puzzle '+(d.index+1)+'   •   Level '+d.level+'   •   Par '+d.par+(d.mode==='human'?'':'   •   Agent seed '+d.seed);
 $('#note').textContent=sides.length===2?'Boards advance by edit number, not elapsed time. The shorter game holds its final board.':'Playback shows edits at a fixed interval.';
 $('input').max=last;
 let at=0,timer=null;

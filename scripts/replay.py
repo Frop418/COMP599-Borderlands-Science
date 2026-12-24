@@ -1,9 +1,8 @@
-"""Seeded puzzle selection, independent agent runs, and offline replay exports."""
+"""Recorded puzzle selection, independent agent runs, and offline replay exports."""
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os, html, json, math, sys, tempfile
-import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "agent"))
@@ -19,11 +18,12 @@ def read(name):
     return json.loads((ROOT / "data" / name).read_text(encoding="utf8"))
 
 
-def puzzle(seed):
-    if type(seed) is not int or seed < 0:
-        raise ValueError("Choose a nonnegative integer seed.")
+def puzzle(puzzle_id):
+    """Select a recorded puzzle by its one-based number in the notebook."""
     cases = read("cases.json")
-    i = int(np.random.default_rng(seed).integers(len(cases)))
+    if type(puzzle_id) is not int or not 1 <= puzzle_id <= len(cases):
+        raise ValueError(f"Choose an integer puzzle number from 1 to {len(cases)}.")
+    i = puzzle_id - 1
     c = cases[i]
     state = State.start(c["board"], c["guides"], c["par"], c["budget"])
     return i, c["level"], state
@@ -58,8 +58,8 @@ def human(i, start):
     return _track(start, actions, read("cases.json")[i]["human"])
 
 
-def _run(seed):
-    i, level, start = puzzle(seed)
+def _run(puzzle_id, seed):
+    i, level, start = puzzle(puzzle_id)
     q = Q8()
     try:
         result = play(start, level, seed=seed, predictor=q)
@@ -78,7 +78,7 @@ def _run(seed):
         raise ValueError("Final board mismatch")
     out = ROOT / "outputs"
     out.mkdir(exist_ok=True)
-    folder = Path(tempfile.mkdtemp(prefix=f"seed-{seed}-", dir=out))
+    folder = Path(tempfile.mkdtemp(prefix=f"puzzle-{puzzle_id}-seed-{seed}-", dir=out))
     data = dict(
         seed=seed,
         index=i,
@@ -95,11 +95,13 @@ def _run(seed):
     return folder, data
 
 
-def launch(seed=599):
+def launch(seed=599, *, puzzle_id=189):
     """Run the policy in a worker. Only the board, level and seed enter play()."""
-    i, level, _ = puzzle(seed)
-    print(f"Puzzle {i+1} of 194  •  Level {level}  •  Seed {seed}  •  Live Qwen 9B")
-    return _worker.submit(_run, seed)
+    if type(seed) is not int or seed < 0:
+        raise ValueError("Choose a nonnegative integer seed.")
+    i, level, _ = puzzle(puzzle_id)
+    print(f"Puzzle {i+1} of 194  •  Level {level}  •  Agent seed {seed}  •  Live Qwen 9B")
+    return _worker.submit(_run, puzzle_id, seed)
 
 
 def export(game, mode="agent"):
@@ -108,8 +110,10 @@ def export(game, mode="agent"):
         raise ValueError(mode)
     data = dict(info, mode=mode)
     if mode != "agent":
-        i, level, start = puzzle(info["seed"])
-        if i != info["index"]:
+        i, level, start = puzzle(info["index"] + 1)
+        if (tuple(info["agent"]["frames"][0]["board"]) != tuple(start.board)
+                or info["par"] != start.par or info["budget"] != start.budget
+                or list(map(tuple, info["guides"])) != list(map(tuple, start.guides))):
             raise ValueError("Wrong puzzle")
         data["human"] = human(i, start)
         if mode == "human":

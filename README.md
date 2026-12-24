@@ -21,10 +21,17 @@ How closely can an agent reproduce human play? This project compares **individua
 
 | Notebook | Purpose | Default |
 | --- | --- | --- |
-| [Replay](notebooks/COMP599_Replay.ipynb) | Watch one agent game alongside a human game on the same board | `SEED = 599` |
+| [Replay](notebooks/COMP599_Replay.ipynb) | Watch the agent, the recorded player, then both side by side | `PUZZLE_ID = 189`, `SEED = 599` |
 | [Statistics](notebooks/COMP599_Statistics.ipynb) | Compare 582 new simulations with 194 recorded games | `RUN_ID = 0` |
 
-**Start with Replay.** GitHub previews are static. Use a local notebook editor or the included JupyterLab.
+**Start with Replay.** GitHub previews are static. Use a local notebook editor or the included JupyterLab. The statistics notebook runs the full study when you choose **Run All**.
+
+<details>
+<summary>Select the correct kernel in VS Code</summary>
+
+Open the extracted project folder in VS Code with the Python and Jupyter extensions installed. Open a notebook and click the kernel name at the top right. Choose **Select Another Kernel → Python Environments** and select this folder’s `.venv` (Python 3.12). If it is missing, use **Python: Select Interpreter → Enter interpreter path** in the command palette and select `.venv/bin/python` (macOS or Linux) or `.venv\Scripts\python.exe` (Windows). Then choose that environment in the notebook kernel picker. Repeat for the other notebook if needed.
+
+</details>
 
 <details>
 <summary>Open JupyterLab manually</summary>
@@ -58,11 +65,18 @@ Apple Silicon uses the bundled llama.cpp server. Windows requires PowerShell. Ub
 
 ## Replay a game
 
-Press **Play** or use the slider to compare moves by edit number. With `SEED = 599`, the Apple Silicon test selected **puzzle 175 of 194, level 7**. The agent made 6 live Qwen calls and 7 edits. The human made 14 edits.
+Run both code cells once. To try another game, change either value in Section 2 and rerun that cell. The agent plays once using live Qwen. Playback and seeking make no further model calls.
 
-Change `SEED` to a nonnegative integer and rerun from the second code cell to sample another game. The seed controls both puzzle selection and agent sampling. Different seeds can select the same puzzle.
+- `PUZZLE_ID` (1–194) selects the board and its recorded human game. Puzzle 189 has 19 columns containing two to five tiles each. To revisit the earlier examples, choose 175 or 57.
+- `SEED` (any nonnegative integer) controls the agent’s random choices. Try 599 and 600 on the same puzzle. The human moves stay fixed.
 
-Each run saves `moves.json`, `agent.html`, `human.html` and `compare.html` under `outputs/seed-<SEED>-…/`.
+Watch the three inline replays in order. Each has its own **Play** button and slider.
+
+1. **Agent** shows the new live Qwen run.
+2. **Human** shows the recorded moves on the same board.
+3. **Comparison** advances both games by edit number. Drag the slider to zero to compare starting boards.
+
+All three views refresh together from one agent run. Files are saved as `moves.json`, `agent.html`, `human.html` and `compare.html` in `outputs/puzzle-<PUZZLE_ID>-seed-<SEED>-…/`.
 
 ## Reproduce the study
 
